@@ -2058,13 +2058,7 @@ textarea#input::placeholder { color: #6b7890; }
   }
 
   function deleteAccount() {
-    try {
-      localStorage.removeItem(LS_SET); localStorage.removeItem(LS_CHAT);
-      localStorage.removeItem(LS_CONVS); localStorage.removeItem(LS_CURRENT);
-      localStorage.removeItem(LS_DEV_CHAT); localStorage.removeItem(LS_DEV_SESSION);
-      localStorage.removeItem(LS_VOICE); localStorage.removeItem(LS_AUTO_SPEAK);
-      localStorage.removeItem(LS_LANG);
-    } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
     location.reload();
   }
 
