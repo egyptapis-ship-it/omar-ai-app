@@ -284,6 +284,23 @@ textarea#input:focus { border: none; box-shadow: none; }
   background: linear-gradient(135deg, #22d3ee, #8b5cf6); border: none;
 }
 .presets.collapsed { display: none; }
+.set-item {
+  display: flex; align-items: center; gap: 13px; width: 100%; text-align: start;
+  background: none; border: none; padding: 9px 2px; color: var(--txt);
+  font-size: 14.5px; font-weight: 700;
+}
+.set-item:active .set-circle { transform: scale(.94); }
+.set-circle {
+  flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.38);
+  color: #a5f3fc; transition: transform .12s var(--ease), background .15s var(--ease);
+}
+.set-circle svg { width: 21px; height: 21px; }
+#setList .card { background: transparent; border: none; box-shadow: none; padding: 4px 6px; }
+#setList .set-item { padding: 10px 4px; }
+#setList .set-item + .set-item { border-top: 1px solid rgba(255,255,255,.05); }
+.lang-link { display: block; margin: 10px auto 0; background: none; border: none; color: var(--mut); font-size: 12px; text-decoration: underline; }
 .row-btn {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
   padding: 11px 12px; border-radius: 13px; background: var(--card-2); border: 1px solid var(--line);
@@ -485,8 +502,9 @@ textarea#input::placeholder { color: #6b7890; }
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
       <div id="setList">
+      <button class="lang-link" id="langBtn" type="button"></button>
       <div class="card" id="setCard">
-        <button class="row-btn" id="provRowBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l7.5-7.5M15 4.5l3 3M18 7l2-2"/></svg></span><span data-i18n="prov_row"></span><span class="chev">›</span></button>
+        <button class="set-item" id="provRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l7.5-7.5M15 4.5l3 3M18 7l2-2"/></svg></span><span data-i18n="prov_row"></span></button>
         <div class="row-body" id="provBody">
         <p class="sub" id="setSub" style="margin-top:2px"></p>
         <div class="presets-head" style="margin-bottom:8px">
@@ -522,24 +540,23 @@ textarea#input::placeholder { color: #6b7890; }
       </div>
 
       <div class="card">
-        <button class="row-btn" id="langBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></svg></span><span id="langRow">EN</span><span class="chev">›</span></button>
-        <button class="row-btn" id="privToggle" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg></span><span id="privTitle"></span><span class="chev">›</span></button>
+                <button class="set-item" id="privToggle" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4 4l16 16"/></svg></span><span id="privTitle"></span></button>
         <div class="row-body" id="privBody"></div>
       </div>
 
       <div class="card">
-        <button class="row-btn" id="voiceRowBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15 9a4 4 0 010 6M17.5 6.5a7.5 7.5 0 010 11"/></svg></span><span data-i18n="voice_title"></span><span class="chev">›</span></button>
-        <button class="row-btn" id="histRowBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span data-i18n="hist_row"></span><span class="chev">›</span></button>
-        <button class="row-btn" id="delAccountBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M6.5 7l.8 12.1A1.5 1.5 0 008.8 20.5h6.4a1.5 1.5 0 001.5-1.4L17.5 7"/></svg></span><span data-i18n="del_account"></span><span class="chev">›</span></button>
+        <button class="set-item" id="voiceRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15 9a4 4 0 010 6M17.5 6.5a7.5 7.5 0 010 11"/></svg></span><span data-i18n="voice_title"></span></button>
+        <button class="set-item" id="histRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span data-i18n="hist_row"></span></button>
+        <button class="set-item" id="delAccountBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M6.5 7l.8 12.1A1.5 1.5 0 008.8 20.5h6.4a1.5 1.5 0 001.5-1.4L17.5 7"/></svg></span><span data-i18n="del_account"></span></button>
         <div class="row-body" id="delAccountBar"><span data-i18n="del_account_confirm"></span><span class="confirm" style="margin-top:8px"><button class="mini danger" id="delAccountYes" type="button" data-i18n="del_account_yes"></button><button class="mini" id="delAccountNo" type="button" data-i18n="cancel"></button></span></div>
       </div>
 
       <div class="card">
-        <button class="row-btn" id="devCardBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 10-6 .1 4 4 0 00-2.5 5.8 4 4 0 00.5 6.6A4 4 0 0012 18Z"/><path d="M12 5a3 3 0 116 .1 4 4 0 012.5 5.8 4 4 0 01-.5 6.6A4 4 0 0112 18Z"/><path d="M12 18v3"/></svg></span><span data-i18n="dev_entry"></span><span class="chev">›</span></button>
+        <button class="set-item" id="devCardBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 10-6 .1 4 4 0 00-2.5 5.8 4 4 0 00.5 6.6A4 4 0 0012 18Z"/><path d="M12 5a3 3 0 116 .1 4 4 0 012.5 5.8 4 4 0 01-.5 6.6A4 4 0 0112 18Z"/><path d="M12 18v3"/></svg></span><span data-i18n="dev_entry"></span></button>
       </div>
       </div>
         <div id="setPanel" class="hidden">
-          <button class="row-btn" id="setBack" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span data-i18n="set_back"></span></button>
+          <button class="row-btn" id="setBack" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span data-i18n="set_back"></span></button>
           <h2 id="setPanelTitle" style="margin:12px 0 6px"></h2>
           <div id="setPanelBody"></div>
         </div>
