@@ -485,16 +485,20 @@ h1 { font-size: 17px; letter-spacing: -.01em; }
 }
 .dev img.gen { height: auto; max-height: none; object-fit: contain; cursor: zoom-in; }
 .imgview {
-  position: fixed; inset: 0; z-index: 95; background: rgba(4,8,16,.96);
+  /* solid, opaque, and above every decorative layer: the picture is shown clean */
+  position: fixed; inset: 0; z-index: 150; background: #04070d;
+  background-image: none; background-repeat: no-repeat; box-shadow: none;
   display: flex; align-items: center; justify-content: center; padding: 10px;
+  isolation: isolate;
 }
+.imgview::before, .imgview::after { content: none !important; display: none !important; background: none !important; }
 .imgview.hidden { display: none; }
 .imgview img {
-  width: auto; height: auto; max-width: 100%; max-height: 100%;
-  object-fit: contain; border-radius: 10px;
+  position: relative; z-index: 2; width: auto; height: auto; max-width: 100%; max-height: 100%;
+  object-fit: contain; border-radius: 10px; background: #000;
 }
 .imgview-x {
-  position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px;
+  position: absolute; z-index: 3; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px;
   border-radius: 50%; background: rgba(255,255,255,.14); color: #fff;
   border: 1px solid rgba(255,255,255,.25); font-size: 16px; line-height: 1;
 }
@@ -2868,9 +2872,13 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   function cfErrorText(err) {
     var m = String((err && err.message) || "");
+    var d = err && err.detail ? String(err.detail).slice(0, 160) : "";
     if (m === "CF_DAILY") return t("img_cf_daily");
     if (m === "CF_URL") return t("img_cf_fail");
-    var d = err && err.detail ? String(err.detail).slice(0, 160) : "";
+    /* The worker answers a used-up free allowance with a plain 500 and
+       "no image returned", so the daily-limit wording has to come from here
+       rather than from the status code alone. */
+    if (/no image returned|daily free allocation|neurons|quota|too many requests/i.test(d)) return t("img_cf_daily");
     return t("img_cf_fail") + (d ? " (" + d + ")" : "");
   }
   var IMG_TIMEOUT_MS = 120000;
