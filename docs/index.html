@@ -254,6 +254,28 @@ textarea#input { border: none; background: transparent; padding: 9px 2px; min-he
 textarea#input:focus { border: none; box-shadow: none; }
 .send { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%; }
 #devDrawBtn { font-size: 17px; }
+.dev-entry {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 12px;
+  font-size: 11.5px; font-weight: 700; color: #fde68a;
+  background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.35);
+}
+.restate {
+  font-size: 12px; line-height: 1.5; color: #fcd34d; margin-bottom: 8px;
+  background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.3);
+  border-radius: 10px; padding: 8px 10px;
+}
+.sheet { position: fixed; inset: 0; z-index: 40; background: rgba(4,7,13,.72); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.sheet-card h3 { font-size: 16px; margin-bottom: 6px; }
+.hist-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.hist-row { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 13px; padding: 8px 10px; }
+.hist-row.on { border-color: rgba(34,211,238,.45); }
+.hist-open { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; background: none; border: none; color: var(--txt); text-align: start; font-size: 13.5px; }
+.hist-open span { font-size: 11px; color: var(--mut); }
+.mini.danger { color: #ffd0d7; border-color: rgba(251,113,133,.4); }
+.confirm { display: inline-flex; gap: 6px; }
+#delBar { display: none; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 14px 0; padding: 9px 12px; border-radius: 12px; background: rgba(251,113,133,.1); border: 1px solid rgba(251,113,133,.35); color: #ffd0d7; font-size: 12.5px; }
+#delBar.show { display: flex; }
 /* ---------- nav ---------- */
 .nav {
   position: sticky; bottom: 0; z-index: 16;
@@ -312,6 +334,10 @@ textarea#input:focus { border: none; box-shadow: none; }
       </div>
     </div>
     <div class="top-actions">
+      <button id="histBtn" class="icon-btn" type="button" aria-label="Chats">🕘</button>
+      <button id="newChatBtn" class="icon-btn" type="button" aria-label="New chat">✚</button>
+      <button id="delCurBtn" class="icon-btn" type="button" aria-label="Delete chat">🗑</button>
+      <button id="devEntryBtn" class="dev-entry" type="button"><span data-i18n="dev_entry"></span></button>
       <button id="langBtn" class="icon-btn" type="button" title="AR / EN" aria-label="AR / EN">EN</button>
       <button id="gearBtn" class="icon-btn" type="button" aria-label="Settings">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -346,10 +372,22 @@ textarea#input:focus { border: none; box-shadow: none; }
     </section>
 
     <!-- ========== DEVELOPER CHAT ========== -->
+    <div id="delBar"><span data-i18n="del_confirm"></span><span class="confirm"><button class="mini danger" id="delYes" type="button" data-i18n="del_yes"></button><button class="mini" id="delNo" type="button" data-i18n="cancel"></button></span></div>
+    <section id="screen-history" class="screen" role="tabpanel">
+      <div class="card">
+        <h2 data-i18n="hist_title"></h2>
+        <p class="sub" data-i18n="hist_sub"></p>
+        <div id="histList" class="hist-list"></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn grow" id="histClose" type="button" data-i18n="hist_back"></button>
+        </div>
+      </div>
+    </section>
     <section id="screen-dev" class="screen dev" role="tabpanel">
       <div class="dev-banner">
         <b data-i18n="dev_banner"></b>
         <span data-i18n="dev_banner_sub"></span>
+        <button class="mini" id="devExitBtn" type="button" data-i18n="dev_exit" style="align-self:flex-start;margin-top:6px"></button>
       </div>
       <div class="messages" id="devMessages" aria-live="polite"></div>
     </section>
@@ -396,24 +434,6 @@ textarea#input:focus { border: none; box-shadow: none; }
         <p class="sub" id="aboutBody" style="margin-bottom:0"></p>
       </div>
 
-      <div class="card">
-        <h2 data-i18n="dev_title"></h2>
-        <p class="sub" data-i18n="dev_sub"></p>
-        <div class="field" id="devNameField">
-          <label class="lbl" for="devName" data-i18n="dev_name_lbl"></label>
-          <input id="devName" class="in" type="text" autocomplete="username" spellcheck="false" placeholder="" />
-        </div>
-        <div class="field" id="devPassField">
-          <label class="lbl" for="devPass" data-i18n="dev_pass_lbl"></label>
-          <input id="devPass" class="in" type="password" autocomplete="current-password" spellcheck="false" placeholder="" />
-        </div>
-        <div class="btns">
-          <button class="btn primary grow" id="devLoginBtn" type="button"></button>
-          <button class="btn grow hidden" id="devLogoutBtn" type="button" data-i18n="dev_logout"></button>
-        </div>
-        <div class="status" id="devStatus"></div>
-        <p class="note" data-i18n="dev_note"></p>
-      </div>
     </section>
   </main>
 
@@ -452,6 +472,26 @@ textarea#input:focus { border: none; box-shadow: none; }
     <span class="sep">·</span>
     <a href="tel:01070111316" dir="ltr">01070111316</a>
   </footer>
+</div>
+<div id="devSheet" class="sheet hidden">
+  <div class="sheet-card">
+    <h3 data-i18n="dev_title"></h3>
+    <p class="sub" data-i18n="dev_sub"></p>
+    <div class="field" id="devNameField">
+      <label class="lbl" for="devName" data-i18n="dev_name_lbl"></label>
+      <input id="devName" class="in" type="text" autocomplete="username" spellcheck="false" placeholder="" />
+    </div>
+    <div class="field" id="devPassField">
+      <label class="lbl" for="devPass" data-i18n="dev_pass_lbl"></label>
+      <input id="devPass" class="in" type="password" autocomplete="current-password" spellcheck="false" placeholder="" />
+    </div>
+    <div class="status" id="devStatus"></div>
+    <div class="btns">
+      <button class="btn grow" id="devSheetClose" type="button" data-i18n="sheet_close"></button>
+      <button class="btn primary grow" id="devLoginBtn" type="button" data-i18n="dev_login"></button>
+    </div>
+    <p class="note" data-i18n="dev_note"></p>
+  </div>
 </div>
 <script>
 /* Omar AI - web app. Developer & app owner: Omar Mosaad - 01070111316 */
@@ -520,6 +560,21 @@ textarea#input:focus { border: none; box-shadow: none; }
       dev_empty: "شات المطور. اكتب أي حاجة، أو اكتب وصف صورة ودوس 🎨.",
       dev_answer: "أنا Omar AI، والتطبيق ده من تطوير وصناعة عمر مسعد محمد، وهو صاحب التطبيق. عنده 17 سنة، والتواصل معاه على 01070111316.",
       dev_ph: "اكتب للمطور…",
+      dev_entry: "المطور",
+      dev_exit: "خروج",
+      dev_restate: "الطلب بالإنجليزي:",
+      sheet_close: "إغلاق",
+      hist_title: "المحادثات السابقة",
+      hist_sub: "كل محادثة بتتحفظ على الجهاز. افتح أي واحدة أو امسحها.",
+      hist_empty: "مفيش محادثات محفوظة بعد.",
+      hist_untitled: "محادثة",
+      hist_back: "رجوع",
+      hist_open: "المحادثات",
+      new_chat: "محادثة جديدة",
+      del: "حذف",
+      del_yes: "أيوه امسح",
+      cancel: "إلغاء",
+      del_confirm: "متأكد إنك عايز تمسح المحادثة الحالية؟",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
     en: {
@@ -580,6 +635,21 @@ textarea#input:focus { border: none; box-shadow: none; }
       dev_empty: "Developer chat. Type anything, or describe an image and press 🎨.",
       dev_answer: "I'm Omar AI, and this app is built and owned by Omar Mosaad Mohamed (عمر مسعد محمد). He is 17 years old, and the contact number is 01070111316.",
       dev_ph: "Message the developer chat…",
+      dev_entry: "Dev",
+      dev_exit: "Exit",
+      dev_restate: "The request in English:",
+      sheet_close: "Close",
+      hist_title: "Previous chats",
+      hist_sub: "Every chat is saved on this device. Open one or delete it.",
+      hist_empty: "No saved chats yet.",
+      hist_untitled: "Chat",
+      hist_back: "Back",
+      hist_open: "Chats",
+      new_chat: "New chat",
+      del: "Delete",
+      del_yes: "Yes, delete",
+      cancel: "Cancel",
+      del_confirm: "Delete the current chat?",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
   };
@@ -869,6 +939,7 @@ textarea#input:focus { border: none; box-shadow: none; }
     $("#devPass").placeholder = t("dev_pass_ph");
     refreshDevUi();
     renderDevChat();
+    renderHist();
     $("#setTitle").textContent = t("set_title");
     $("#setSub").textContent = t("set_sub");
     $("#baseLbl").textContent = t("base_lbl");
@@ -885,6 +956,7 @@ textarea#input:focus { border: none; box-shadow: none; }
 
   function switchTab(name) {
     if (name === "dev" && !devUnlocked) name = "chat";
+    if (name !== "dev" && devUnlocked) wipeDev();
     activeTab = name;
     $$(".screen").forEach(function (s) { s.classList.remove("is-active"); });
     var scr = $("#screen-" + name);
@@ -902,11 +974,118 @@ textarea#input:focus { border: none; box-shadow: none; }
   var controller = null;
   var busy = false;
 
+  /* ---------------- saved chats ---------------- */
+  var LS_CONVS = "omarai.convs.v1", LS_CURRENT = "omarai.current.v1";
+  var convs = [], currentId = null;
+
+  function loadConvs() {
+    var a = readJSON(LS_CONVS, []);
+    convs = Array.isArray(a) ? a.filter(function (c) { return c && c.id && Array.isArray(c.messages); }) : [];
+    try { currentId = localStorage.getItem(LS_CURRENT); } catch (e) { currentId = null; }
+    var cur = convs.filter(function (c) { return c.id === currentId; })[0];
+    if (!cur && convs.length) { cur = convs[0]; currentId = cur.id; }
+    chat = cur ? cur.messages.slice(-40) : [];
+    renderHist();
+  }
+  function saveConvs() {
+    writeJSON(LS_CONVS, convs.slice(-30));
+    try { if (currentId) localStorage.setItem(LS_CURRENT, currentId); } catch (e) {}
+  }
+  function currentConv() { return convs.filter(function (c) { return c.id === currentId; })[0] || null; }
+  function touchConv() {
+    if (!chat.length) return;
+    var c = currentConv();
+    if (!c) {
+      currentId = "c" + Date.now().toString(36);
+      c = { id: currentId, title: "", messages: [], updated: 0 };
+      convs.unshift(c);
+    }
+    var first = chat.filter(function (m) { return m.role === "user"; })[0];
+    c.title = String((first && first.text) || t("hist_untitled")).replace(/\s+/g, " ").slice(0, 60);
+    c.messages = chat.slice(-40);
+    c.updated = Date.now();
+    saveConvs();
+  }
+  function newChat() {
+    currentId = "c" + Date.now().toString(36);
+    chat = [];
+    writeJSON(LS_CHAT, []);
+    saveConvs();
+    renderChat();
+    renderHist();
+    switchTab("chat");
+  }
+  function openConv(id) {
+    currentId = id;
+    var c = currentConv();
+    chat = c ? c.messages.slice(-40) : [];
+    writeJSON(LS_CHAT, chat);
+    saveConvs();
+    renderChat();
+    switchTab("chat");
+  }
+  function deleteConv(id) {
+    convs = convs.filter(function (c) { return c.id !== id; });
+    if (id === currentId) { currentId = null; chat = []; writeJSON(LS_CHAT, []); }
+    saveConvs();
+    renderHist();
+    renderChat();
+  }
+  function renderHist() {
+    var box = $("#histList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!convs.length) {
+      var p = document.createElement("p");
+      p.className = "note";
+      p.textContent = t("hist_empty");
+      box.appendChild(p);
+      return;
+    }
+    convs.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).forEach(function (c) {
+      var row = document.createElement("div");
+      row.className = "hist-row" + (c.id === currentId ? " on" : "");
+      var open = document.createElement("button");
+      open.type = "button";
+      open.className = "hist-open";
+      var tt = document.createElement("b");
+      tt.textContent = c.title || t("hist_untitled");
+      var sub = document.createElement("span");
+      sub.textContent = c.updated ? new Date(c.updated).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB") : "";
+      open.appendChild(tt);
+      open.appendChild(sub);
+      open.addEventListener("click", function () { openConv(c.id); });
+      row.appendChild(open);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini danger";
+      del.textContent = t("del");
+      var confirm = document.createElement("span");
+      confirm.className = "confirm hidden";
+      var yes = document.createElement("button");
+      yes.type = "button";
+      yes.className = "mini danger";
+      yes.textContent = t("del_yes");
+      var no = document.createElement("button");
+      no.type = "button";
+      no.className = "mini";
+      no.textContent = t("cancel");
+      confirm.appendChild(yes);
+      confirm.appendChild(no);
+      del.addEventListener("click", function () { del.classList.add("hidden"); confirm.classList.remove("hidden"); });
+      no.addEventListener("click", function () { confirm.classList.add("hidden"); del.classList.remove("hidden"); });
+      yes.addEventListener("click", function () { deleteConv(c.id); });
+      row.appendChild(del);
+      row.appendChild(confirm);
+      box.appendChild(row);
+    });
+  }
+
   function loadChat() {
     var c = readJSON(LS_CHAT, []);
     chat = Array.isArray(c) ? c.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string"; }).slice(-40) : [];
   }
-  function saveChat() { writeJSON(LS_CHAT, chat.slice(-40)); }
+  function saveChat() { writeJSON(LS_CHAT, chat.slice(-40)); touchConv(); }
 
   function scrollBottom() {
     var m = $("#messages");
@@ -1357,10 +1536,7 @@ textarea#input:focus { border: none; box-shadow: none; }
   }
   function refreshDevUi() {
     $("#devNavBtn").classList.toggle("hidden", !devUnlocked);
-    $("#devLoginBtn").classList.toggle("hidden", devUnlocked);
-    $("#devLogoutBtn").classList.toggle("hidden", !devUnlocked);
-    $("#devNameField").classList.toggle("hidden", devUnlocked);
-    $("#devPassField").classList.toggle("hidden", devUnlocked);
+    $("#devEntryBtn").classList.toggle("on", devUnlocked);
     $("#devLoginBtn").textContent = t("dev_login");
   }
   function devLogin() {
@@ -1377,27 +1553,42 @@ textarea#input:focus { border: none; box-shadow: none; }
       setDevStatus("bad", t("dev_need_https"));
     }).then(function () { $("#devLoginBtn").disabled = false; });
   }
+  function openDevSheet() {
+    $("#devSheet").classList.remove("hidden");
+    $("#devName").value = "";
+    $("#devPass").value = "";
+    $("#devStatus").className = "status";
+  }
+  function closeDevSheet() { $("#devSheet").classList.add("hidden"); }
   function unlockDev(msg) {
     devUnlocked = true;
-    try { localStorage.setItem(LS_DEV_SESSION, "1"); } catch (e) {}
+    closeDevSheet();
     refreshDevUi();
     setDevStatus("ok", msg || t("dev_ready"));
     renderDevChat();
     switchTab("dev");
   }
-  function lockDev() {
+  /* Leaving the developer chat wipes it and ends the session: nothing is kept
+     on the device, and the next entry asks for the password again. */
+  function wipeDev() {
     devUnlocked = false;
-    try { localStorage.removeItem(LS_DEV_SESSION); } catch (e) {}
+    devChat = [];
+    writeJSON(LS_DEV_CHAT, []);
     refreshDevUi();
+    renderDevChat();
+  }
+  function lockDev() {
+    wipeDev();
     setDevStatus("wait", t("dev_off"));
+    closeDevSheet();
     if (activeTab === "dev") switchTab("chat");
-    else renderDevChat();
   }
   function restoreDev() {
-    var on = false;
-    try { on = localStorage.getItem(LS_DEV_SESSION) === "1"; } catch (e) {}
-    devUnlocked = !!on;
+    devUnlocked = false;
+    devChat = [];
+    writeJSON(LS_DEV_CHAT, []);
     refreshDevUi();
+    renderDevChat();
   }
 
   function devSysPrompt() {
@@ -1453,27 +1644,65 @@ textarea#input:focus { border: none; box-shadow: none; }
     b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
     $("#devMessages").appendChild(node);
     scrollBottom();
-    var msgs = [{ role: "system", content: devSysPrompt() }];
-    devChat.slice(-16).forEach(function (m) { msgs.push({ role: m.role, content: m.text }); });
     var acc = "";
     controller = new AbortController();
     setBusy(true);
-    streamChat(msgs, {
+    translateToEnglish(text, function (english) {
+      if (english) {
+        var note = document.createElement("div");
+        note.className = "restate";
+        note.textContent = t("dev_restate") + " " + english;
+        node.insertBefore(note, b);
+        devChat.push({ role: "assistant", text: t("dev_restate") + " " + english });
+        saveDevChat();
+      }
+      var msgs = [{ role: "system", content: devSysPrompt() }];
+      devChat.slice(-16).forEach(function (m) { msgs.push({ role: m.role, content: m.text }); });
+      msgs.push({ role: "user", content: english ? ("Execute exactly this request, nothing more, nothing reworded: " + english) : text });
+      streamChat(msgs, {
       signal: controller.signal,
       onDelta: function (piece) { acc += piece; b.style.whiteSpace = "pre-wrap"; b.textContent = acc; scrollBottom(); }
-    }).then(function (full) {
-      acc = full || acc;
-      b.style.whiteSpace = "";
-      b.innerHTML = renderMd(acc);
-      node.appendChild(actionsFor(acc));
-      devChat.push({ role: "assistant", text: acc });
-      saveDevChat();
-    }).catch(function (err) {
-      var msg = friendlyError(err);
-      node.classList.add("err");
-      b.style.whiteSpace = "pre-wrap";
-      b.textContent = msg || t("err_generic");
-    }).then(function () { setBusy(false); controller = null; scrollBottom(); });
+      }).then(function (full) {
+        acc = full || acc;
+        b.style.whiteSpace = "";
+        b.innerHTML = renderMd(acc);
+        node.appendChild(actionsFor(acc));
+        devChat.push({ role: "assistant", text: acc });
+        saveDevChat();
+      }).catch(function (err) {
+        var msg = friendlyError(err);
+        node.classList.add("err");
+        b.style.whiteSpace = "pre-wrap";
+        b.textContent = msg || t("err_generic");
+      }).then(function () { setBusy(false); controller = null; scrollBottom(); });
+    });
+  }
+
+  /* Restates the request in English before anything runs, so the developer can
+     see exactly what is being executed. */
+  function translateToEnglish(text, done) {
+    if (!hasKey()) { done(""); return; }
+    var body = {
+      model: settings.model,
+      messages: [
+        { role: "system", content: "Translate the user's request into English exactly as written. Keep every detail, add nothing, remove nothing, do not reword. Output only the English translation." },
+        { role: "user", content: text }
+      ],
+      temperature: 0,
+      stream: false,
+      max_tokens: 1024
+    };
+    fetch(endpoint(settings.baseUrl), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + String(settings.apiKey || "").trim() },
+      body: JSON.stringify(body)
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var ch = j && j.choices && j.choices[0];
+        var txt = String((ch && ch.message && ch.message.content) || "").trim();
+        done(txt.length > 1 && txt.length < 2000 ? txt : "");
+      })
+      .catch(function () { done(""); });
   }
 
   /* Draws an image from the composer text inside the developer chat. */
@@ -1556,7 +1785,20 @@ textarea#input:focus { border: none; box-shadow: none; }
     $("#sendBtn").addEventListener("click", function () { sendCurrent(); });
     $("#devDrawBtn").addEventListener("click", devDraw);
     $("#devLoginBtn").addEventListener("click", devLogin);
-    $("#devLogoutBtn").addEventListener("click", lockDev);
+    $("#devEntryBtn").addEventListener("click", openDevSheet);
+    $("#devSheetClose").addEventListener("click", closeDevSheet);
+    $("#devSheet").addEventListener("click", function (e) { if (e.target === $("#devSheet")) closeDevSheet(); });
+    $("#devExitBtn").addEventListener("click", function () { switchTab("chat"); });
+    $("#histBtn").addEventListener("click", function () { renderHist(); switchTab("history"); });
+    $("#histClose").addEventListener("click", function () { switchTab("chat"); });
+    $("#newChatBtn").addEventListener("click", newChat);
+    $("#delCurBtn").addEventListener("click", function () { $("#delBar").classList.add("show"); });
+    $("#delYes").addEventListener("click", function () {
+      $("#delBar").classList.remove("show");
+      if (currentId) deleteConv(currentId);
+      else { chat = []; writeJSON(LS_CHAT, []); renderChat(); }
+    });
+    $("#delNo").addEventListener("click", function () { $("#delBar").classList.remove("show"); });
     $("#devPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); devLogin(); } });
     $("#stopBtn").addEventListener("click", function () { if (controller) { try { controller.abort(); } catch (e) {} } });
     $("#input").addEventListener("input", autosize);
@@ -1584,8 +1826,7 @@ textarea#input:focus { border: none; box-shadow: none; }
 
   /* ---------------- init ---------------- */
   loadSettings();
-  loadChat();
-  loadDevChat();
+  loadConvs();
   wire();
   restoreDev();
   syncForm();
