@@ -237,6 +237,22 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
 .dev .msg.ai .who { color: #fcd34d; }
 .dev img.gen { width: 100%; display: block; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); }
 .nav button[data-tab="dev"].on { color: #fcd34d; }
+/* ---------- Gemini-like chat layout ---------- */
+.messages { max-width: 760px; margin: 0 auto; width: 100%; padding: 12px 14px 150px; gap: 20px; }
+.msg.user { align-items: flex-end; }
+.msg.user .bubble {
+  background: rgba(34,211,238,.14); color: var(--txt); border: none; box-shadow: none;
+  border-radius: 20px; border-end-end-radius: 6px; max-width: 86%; padding: 11px 15px;
+}
+.msg.ai .bubble { background: transparent; border: none; padding: 0; border-radius: 0; }
+.who { display: none; }
+.composer .row {
+  max-width: 760px; margin: 0 auto; background: var(--card); border: 1px solid var(--line-2);
+  border-radius: 26px; padding: 6px 6px 6px 14px; gap: 6px;
+}
+textarea#input { border: none; background: transparent; padding: 9px 2px; min-height: 40px; }
+textarea#input:focus { border: none; box-shadow: none; }
+.send { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 50%; }
 #devDrawBtn { font-size: 17px; }
 /* ---------- nav ---------- */
 .nav {
@@ -337,63 +353,6 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       </div>
       <div class="messages" id="devMessages" aria-live="polite"></div>
     </section>
-    <!-- ========== TOOLS ========== -->
-    <section id="screen-tools" class="screen" role="tabpanel">
-      <div class="card">
-        <h2 id="toolsTitle"></h2>
-        <p class="sub" id="toolsSub"></p>
-        <div class="field">
-          <label class="lbl" id="pasteLbl" for="toolInput"></label>
-          <textarea id="toolInput" class="in" placeholder=""></textarea>
-        </div>
-        <div class="field" id="targetField">
-          <label class="lbl" id="targetLbl" for="targetLang"></label>
-          <select id="targetLang" class="in">
-            <option value="Arabic">العربية</option>
-            <option value="English">English</option>
-            <option value="French">Français</option>
-            <option value="German">Deutsch</option>
-            <option value="Spanish">Español</option>
-            <option value="Turkish">Türkçe</option>
-          </select>
-        </div>
-        <div class="act-grid">
-          <button class="act" type="button" data-act="summarize"><span class="ic">✂️</span><span data-i18n="act_summarize"></span></button>
-          <button class="act" type="button" data-act="explain"><span class="ic">💡</span><span data-i18n="act_explain"></span></button>
-          <button class="act" type="button" data-act="rewrite"><span class="ic">✍️</span><span data-i18n="act_rewrite"></span></button>
-          <button class="act" type="button" data-act="translate"><span class="ic">🌐</span><span data-i18n="act_translate"></span></button>
-        </div>
-      </div>
-      <div class="out hidden" id="toolOut">
-        <div class="out-head">
-          <h3 id="outTitle"></h3>
-          <div class="btns" style="margin:0">
-            <button class="mini" id="copyOut" type="button"></button>
-            <button class="mini" id="clearOut" type="button"></button>
-          </div>
-        </div>
-        <div class="bubble" id="outBody"></div>
-      </div>
-
-      <div class="card">
-        <h2 data-i18n="img_title"></h2>
-        <p class="sub" data-i18n="img_sub"></p>
-        <div class="field">
-          <label class="lbl" for="imgPrompt" data-i18n="img_lbl"></label>
-          <textarea id="imgPrompt" class="in" placeholder=""></textarea>
-        </div>
-        <div class="btns">
-          <button class="btn primary grow" id="imgBtn" type="button" data-i18n="img_btn"></button>
-        </div>
-        <div class="status" id="imgStatus"></div>
-        <div class="img-wrap hidden" id="imgWrap">
-          <img id="imgOut" alt="" />
-          <div class="btns" style="margin-top:10px">
-            <button class="btn grow" id="imgDownload" type="button" data-i18n="img_download"></button>
-          </div>
-        </div>
-      </div>
-    </section>
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
       <div class="card">
@@ -481,10 +440,6 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     <button data-tab="dev" role="tab" type="button" id="devNavBtn" class="hidden">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></svg>
       <span data-i18n="tab_dev"></span>
-    </button>
-    <button data-tab="tools" role="tab" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5l1.7 4.3 4.3 1.7-4.3 1.7-1.7 4.3-1.7-4.3L5.5 9.5l4.3-1.7z" /><path d="M18 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></svg>
-      <span data-i18n="tab_tools"></span>
     </button>
     <button data-tab="settings" role="tab" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 00.32 1.77l.06.06a1.9 1.9 0 11-2.7 2.7l-.06-.06a1.6 1.6 0 00-1.77-.32 1.6 1.6 0 00-.97 1.47V21a1.9 1.9 0 11-3.8 0v-.1a1.6 1.6 0 00-1.05-1.47 1.6 1.6 0 00-1.77.32l-.06.06a1.9 1.9 0 11-2.7-2.7l.06-.06A1.6 1.6 0 004.6 15a1.6 1.6 0 00-1.47-.97H3a1.9 1.9 0 110-3.8h.1A1.6 1.6 0 004.6 9.2a1.6 1.6 0 00-.32-1.77l-.06-.06a1.9 1.9 0 112.7-2.7l.06.06A1.6 1.6 0 009 4.6a1.6 1.6 0 00.97-1.47V3a1.9 1.9 0 113.8 0v.1A1.6 1.6 0 0014.8 4.6a1.6 1.6 0 001.77-.32l.06-.06a1.9 1.9 0 112.7 2.7l-.06.06A1.6 1.6 0 0019.4 9c.13.4.44.75.87.94H21a1.9 1.9 0 110 3.8h-.1a1.6 1.6 0 00-1.5.97z" /></svg>
@@ -914,15 +869,6 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     $("#devPass").placeholder = t("dev_pass_ph");
     refreshDevUi();
     renderDevChat();
-    $("#toolsTitle").textContent = t("tools_title");
-    $("#toolsSub").textContent = t("tools_sub");
-    $("#pasteLbl").textContent = t("paste_lbl");
-    $("#toolInput").placeholder = t("paste_ph");
-    $("#imgPrompt").placeholder = t("img_ph");
-    $("#targetLbl").textContent = t("target_lbl");
-    $("#outTitle").textContent = t("out_title");
-    $("#copyOut").textContent = t("copy");
-    $("#clearOut").textContent = t("clear");
     $("#setTitle").textContent = t("set_title");
     $("#setSub").textContent = t("set_sub");
     $("#baseLbl").textContent = t("base_lbl");
@@ -1218,7 +1164,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
   function buildImageUrl(prompt) {
     var seed = Math.floor(Math.random() * 1000000000);
     return IMG_ENDPOINT + encodeURIComponent(prompt) +
-      "?width=1024&height=1024&seed=" + seed + "&nologo=true";
+      "?width=1024&height=1024&model=flux&seed=" + seed + "&nologo=true";
   }
 
   function generateImage() {
@@ -1606,7 +1552,6 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     $("#langBtn").addEventListener("click", function () {
       lang = lang === "ar" ? "en" : "ar";
       applyLang();
-      if (!$("#toolOut").classList.contains("hidden")) $("#outTitle").textContent = t("out_title");
     });
     $("#sendBtn").addEventListener("click", function () { sendCurrent(); });
     $("#devDrawBtn").addEventListener("click", devDraw);
@@ -1617,21 +1562,6 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     $("#input").addEventListener("input", autosize);
     $("#input").addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey && window.innerWidth >= 720) { e.preventDefault(); sendCurrent(); }
-    });
-    $$(".act").forEach(function (b) {
-      b.addEventListener("click", function () { runTool(b.getAttribute("data-act")); });
-    });
-    $("#copyOut").addEventListener("click", function () {
-      var txt = $("#outBody").innerText || "";
-      copyText(txt).then(function () {
-        $("#copyOut").textContent = t("copied");
-        setTimeout(function () { $("#copyOut").textContent = t("copy"); }, 1600);
-      });
-    });
-    $("#clearOut").addEventListener("click", function () {
-      $("#toolOut").classList.add("hidden");
-      $("#outBody").innerHTML = "";
-      $("#toolInput").value = "";
     });
     $$(".preset").forEach(function (b) {
       b.addEventListener("click", function () {
