@@ -333,6 +333,50 @@ textarea#input:focus { border: none; box-shadow: none; }
   .nav { max-width: 760px; width: 100%; margin: 0 auto; }
   body { font-size: 15.5px; }
 }
+
+/* ---------- polish pass ---------- */
+:root { --ease: cubic-bezier(.22,.61,.36,1); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1 { font-size: 17px; letter-spacing: -.01em; }
+.sub { font-size: 12.5px; line-height: 1.65; color: var(--mut); }
+.card { padding: 16px 14px; }
+.card h2 { font-size: 15px; letter-spacing: -.005em; margin-bottom: 6px; }
+.screen { animation: oaFade .18s var(--ease); }
+@keyframes oaFade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.messages { gap: 22px; padding: 14px 16px 150px; }
+.msg { gap: 8px; }
+.msg .bubble { font-size: 15px; line-height: 1.72; }
+.msg.ai .bubble { padding-inline: 2px; }
+.msg.user .bubble { padding: 11px 15px; box-shadow: 0 6px 18px rgba(34,211,238,.08); }
+.msg-actions { margin-top: 2px; opacity: .75; transition: opacity .15s var(--ease); }
+.msg:hover .msg-actions { opacity: 1; }
+.bubble img.gen { margin-top: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.chat-tools { padding: 4px 16px 0; gap: 6px; }
+.chat-tools .icon-btn { width: 32px; height: 32px; opacity: .65; background: transparent; border-color: transparent; transition: opacity .15s var(--ease), background .15s var(--ease); }
+.chat-tools .icon-btn:hover { opacity: 1; background: var(--card); }
+.composer .row { padding: 7px 7px 7px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.composer .row:focus-within { border-color: rgba(34,211,238,.45); box-shadow: 0 10px 34px rgba(34,211,238,.16); }
+textarea#input { font-size: 15.5px; }
+textarea#input::placeholder { color: #6b7890; }
+.send { background: linear-gradient(135deg, #22d3ee, #8b5cf6); color: #06121c; border: none; transition: transform .12s var(--ease), filter .15s var(--ease), opacity .15s var(--ease); }
+.send:hover { filter: brightness(1.06); }
+.send:active { transform: scale(.94); }
+.send.stop { background: #fb7185; color: #1a0a0f; }
+.send[disabled] { opacity: .45; }
+.btn, .mini { transition: transform .12s var(--ease), background .15s var(--ease), border-color .15s var(--ease); }
+.btn:active, .mini:active { transform: scale(.97); }
+.icon-btn { transition: background .15s var(--ease), transform .12s var(--ease); }
+.icon-btn:active { transform: scale(.94); }
+.hero { padding: 26px 18px 10px; }
+.hero-title { font-size: 21px; letter-spacing: -.015em; margin-top: 10px; }
+.hero-sub { font-size: 13px; line-height: 1.7; color: var(--mut); max-width: 34ch; margin: 6px auto 0; }
+.empty-state .bubble { font-size: 13.5px; line-height: 1.7; color: var(--mut); }
+.row-btn { transition: background .15s var(--ease), border-color .15s var(--ease); }
+.row-btn:hover { background: #182136; }
+.row-body { animation: oaFade .16s var(--ease); }
+.prov-chip { box-shadow: 0 8px 20px rgba(34,211,238,.22); transition: transform .12s var(--ease); }
+.presets { animation: oaFade .16s var(--ease); }
+.hist-row { transition: border-color .15s var(--ease), background .15s var(--ease); }
 </style>
 </head>
 <body>
