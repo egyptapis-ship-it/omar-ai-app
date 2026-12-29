@@ -52,8 +52,7 @@ a { color: var(--a2); }
   min-height: 100dvh;
   background:
     radial-gradient(680px 300px at 100% -8%, rgba(139, 92, 246, 0.22), transparent 62%),
-    radial-gradient(520px 260px at -12% 4%, rgba(34, 211, 238, 0.16), transparent 60%),
-    linear-gradient(180deg, #0b1120 0%, #080c15 46%, #070a12 100%);
+    radial-gradient(520px 260px at -12% 4%, rgba(34, 211, 238, 0.16), transparent 60%);
   background-attachment: fixed;
 }
 .aurora {
@@ -356,10 +355,30 @@ textarea#input:focus { border: none; box-shadow: none; }
 #chatBg {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background-color: #080c15;
-  background-image: linear-gradient(180deg, rgba(8,12,21,.82) 0%, rgba(8,12,21,.9) 55%, rgba(8,12,21,.96) 100%), url("chat-bg.jpg");
+  background-image: linear-gradient(180deg, rgba(8,12,21,.28) 0%, rgba(8,12,21,.18) 28%, rgba(8,12,21,.30) 60%, rgba(8,12,21,.66) 86%, rgba(8,12,21,.92) 100%), url("chat-bg.jpg");
   background-size: cover, cover;
-  background-position: center, center;
+  background-position: center, center top;
   background-repeat: no-repeat, no-repeat;
+}
+/* Local scrim: the artwork keeps its colour and glow, but the message column
+   sits on its own soft panel so the artwork's own lettering never competes. */
+#chatScrim {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(6,10,18,0) 0%, rgba(6,10,18,.10) 10%, rgba(6,10,18,.40) 26%, rgba(6,10,18,.40) 86%, rgba(6,10,18,.14) 100%);
+  -webkit-backdrop-filter: blur(5px) saturate(1.15) brightness(1.04);
+  backdrop-filter: blur(5px) saturate(1.15) brightness(1.04);
+}
+/* The settings artwork carries its own big lettering, so it sits behind a
+   stronger panel: the gears and ribbon stay readable, the words do not. */
+body[data-tab="settings"] #chatBg {
+  background-image: linear-gradient(180deg, rgba(8,12,21,.26) 0%, rgba(8,12,21,.18) 18%, rgba(8,12,21,.26) 48%, rgba(8,12,21,.60) 82%, rgba(8,12,21,.94) 100%), url("settings-bg.jpg");
+  background-size: cover, 115% auto;
+  background-position: center, center 70%;
+}
+body[data-tab="settings"] #chatScrim {
+  background: linear-gradient(180deg, rgba(6,10,18,.10) 0%, rgba(6,10,18,.18) 14%, rgba(6,10,18,.40) 30%, rgba(6,10,18,.44) 56%, rgba(6,10,18,.66) 66%, rgba(6,10,18,.66) 84%, rgba(6,10,18,.24) 94%, rgba(6,10,18,.16) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(1.18);
+  backdrop-filter: blur(8px) saturate(1.18);
 }
 .app { position: relative; z-index: 1; }
 /* ---------- opening screen ---------- */
@@ -418,6 +437,7 @@ textarea#input::placeholder { color: #6b7890; }
 <body>
 <div id="splash"><img src="splash.jpg" alt="Omar AI" /></div>
 <div id="chatBg" aria-hidden="true"></div>
+<div id="chatScrim" aria-hidden="true"></div>
 <div class="app">
   <div class="aurora" aria-hidden="true"></div>
 
@@ -1154,6 +1174,7 @@ textarea#input::placeholder { color: #6b7890; }
     if (name === "dev" && !devUnlocked) name = "chat";
     if (name !== "dev" && devUnlocked) wipeDev();
     activeTab = name;
+    document.body.setAttribute("data-tab", name);
     $$(".screen").forEach(function (s) { s.classList.remove("is-active"); });
     var scr = $("#screen-" + name);
     if (scr) scr.classList.add("is-active");
