@@ -375,7 +375,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
         </div>
         <div class="field">
           <label class="lbl" id="modelLbl" for="model"></label>
-          <input id="model" class="in" type="text" autocomplete="off" spellcheck="false" placeholder="llama-3.3-70b-versatile" />
+          <input id="model" class="in" type="text" autocomplete="off" spellcheck="false" placeholder="openai/gpt-oss-120b" />
         </div>
         <div class="btns">
           <button class="btn grow" id="testBtn" type="button" data-i18n="test"></button>
@@ -502,7 +502,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
   /* ---------------- storage ---------------- */
   var LS_SET = "omarai.settings.v1", LS_CHAT = "omarai.chat.v1", LS_LANG = "omarai.lang";
   var PRESETS = {
-    groq: { baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
+    groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b" },
     openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
     gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" }
   };
@@ -521,6 +521,10 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       settings.baseUrl = s.baseUrl || PRESETS.groq.baseUrl;
       settings.apiKey = s.apiKey || "";
       settings.model = s.model || PRESETS.groq.model;
+    }
+    if (settings.provider === "groq" && settings.model === "llama-3.3-70b-versatile") {
+      settings.model = PRESETS.groq.model;
+      saveSettings();
     }
     lang = localStorage.getItem(LS_LANG) === "en" ? "en" : "ar";
   }
