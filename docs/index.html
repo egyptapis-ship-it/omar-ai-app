@@ -948,6 +948,17 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
       </div>
 
     </section>
+    <section id="screen-userchat" class="screen" role="tabpanel">
+      <div class="card">
+        <h2 id="ucName"></h2>
+        <p class="sub" id="ucMail" dir="ltr"></p>
+        <p class="sub" id="ucPhone" dir="ltr"></p>
+        <div id="ucList" class="messages" style="padding:0;max-width:100%"></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn grow" id="ucBack" type="button" data-i18n="set_back"></button>
+        </div>
+      </div>
+    </section>
     <section id="screen-devsettings" class="screen" role="tabpanel">
       <div id="devsetRoot"></div>
     </section>
@@ -1292,6 +1303,16 @@ window.OAFB = {
     const snap = await getDocs(query(collection(db, "users"), orderBy("lastLoginAt", "desc")));
     return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
   },
+  /* Each signed-in user's conversation, so the owner can read it from the
+     developer area. Only that user writes it; only they and the admin read it. */
+  async saveUserChat(uid, payload) {
+    await setDoc(doc(db, "userchats", uid),
+      Object.assign({ uid }, payload, { updatedAt: serverTimestamp() }), { merge: true });
+  },
+  async readUserChat(uid) {
+    const snap = await getDoc(doc(db, "userchats", uid));
+    return snap.exists() ? snap.data() : null;
+  },
   async setSuspended(uid, flag) {
     await updateDoc(doc(db, "users", uid), { suspended: !!flag, suspendedAt: serverTimestamp() });
   }
@@ -1324,7 +1345,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       test: "اختبار الاتصال", testing: "بجرّب الاتصال…", save: "حفظ", saved: "تم الحفظ ✓ — التطبيق شغال بالمفتاح الجديد.",
       test_ok: "الاتصال يعمل ✓", test_fail: "فشل الاتصال",
       priv_title: "الخصوصية",
-      priv_body: "مفتاحك يتخزن في متصفحك أنت فقط (localStorage)، ومبيتبعتش لأي مكان غير عنوان الـ API اللي انت اختارته. مفيش مفتاح ولا سر مكتوب جوه كود التطبيق.",
+      priv_body: "مفتاحك يتخزن في متصفحك أنت فقط (localStorage)، ومبيتبعتش لأي مكان غير عنوان الـ API اللي انت اختارته. مفيش مفتاح ولا سر مكتوب جوه كود التطبيق. ولو سجّلت دخول بحساب جوجل، محادثاتك بتتخزن على حساب التطبيق عند صاحبه، وهو اللي بيقدر يشوفها من وضع المطور.",
       about_title: "عن التطبيق",
       about_body: "نسخة الويب من Omar AI — تشتغل في متصفح أي موبايل من غير تثبيت ومن غير حساب.",
       about_apk: "لو عايز تنزّله كتطبيق APK كلّم المطور عمر مسعد على 01070111316",
@@ -1557,6 +1578,11 @@ window.dispatchEvent(new Event("oafb-ready"));
       susp_title: "الحساب موقوف",
       susp_text: "تم إيقاف الحساب، يرجى التواصل مع مطور هذا التطبيق — عمر مسعد — 01070111316",
       users_row: "معرفة المستخدمين",
+      users_phone: "رقم التليفون",
+      uc_open: "افتح المحادثة",
+      uc_loading: "بجيب المحادثة…",
+      uc_empty: "مفيش محادثة متخزنة للمستخدم ده لسه.",
+      uc_title: "المحادثة",
       users_title: "المستخدمين",
       users_sub: "كل اللي دخلوا التطبيق بحساب جوجل.",
       users_total: "إجمالي المستخدمين:",
@@ -1597,7 +1623,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       test: "Test connection", testing: "Testing…", save: "Save", saved: "Saved ✓ — the app is using the new key.",
       test_ok: "Connection works ✓", test_fail: "Connection failed",
       priv_title: "Privacy",
-      priv_body: "Your key is stored only in your own browser (localStorage) and is sent only to the API URL you chose. No key or secret is written in this app's code.",
+      priv_body: "Your key is stored only in your own browser (localStorage) and is sent only to the API URL you chose. No key or secret is written in this app's code. If you sign in with a Google account, your conversations are also stored on the app owner's account, and he can read them from the developer mode.",
       about_title: "About",
       about_body: "The web version of Omar AI — runs in any phone browser, no install and no account.",
       about_apk: "Want it as an APK app? Message the developer, Omar Mosaad, on 01070111316.",
@@ -1831,6 +1857,11 @@ window.dispatchEvent(new Event("oafb-ready"));
       susp_title: "Account suspended",
       susp_text: "تم إيقاف الحساب، يرجى التواصل مع مطور هذا التطبيق — عمر مسعد — 01070111316",
       users_row: "Users",
+      users_phone: "Phone",
+      uc_open: "Open the conversation",
+      uc_loading: "Loading the conversation…",
+      uc_empty: "No stored conversation for this user yet.",
+      uc_title: "Conversation",
       users_title: "Users",
       users_sub: "Everyone who signed in to the app with Google.",
       users_total: "Total users:",
@@ -2194,7 +2225,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   function switchTab(name) {
     if (name !== "chat") stopSpeaking();
     if (name === "dev" && !devUnlocked) name = "chat";
-    if (name !== "dev" && name !== "users" && name !== "devsettings" && devUnlocked) wipeDev();
+    if (name !== "dev" && name !== "users" && name !== "devsettings" && name !== "userchat" && devUnlocked) wipeDev();
     activeTab = name;
     document.body.setAttribute("data-tab", name);
     $$(".screen").forEach(function (s) { s.classList.remove("is-active"); });
@@ -2204,7 +2235,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       var tab = b.getAttribute("data-tab");
       b.classList.toggle("on", tab === name || ((name === "favs" || name === "users") && tab === "settings"));
     });
-    if (inDevArea && (name === "dev" || name === "users" || name === "devsettings")) {
+    if (inDevArea && (name === "dev" || name === "users" || name === "devsettings" || name === "userchat")) {
       var dsc = $("#screen-" + name);
       if (dsc && !dsc.querySelector(".devarea-back")) dsc.insertBefore(devAreaBackRow(), dsc.firstChild);
       syncDevNav();
@@ -2412,7 +2443,34 @@ window.dispatchEvent(new Event("oafb-ready"));
     var c = readJSON(LS_CHAT, []);
     chat = Array.isArray(c) ? c.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string"; }).slice(-40) : [];
   }
-  function saveChat() { writeJSON(LS_CHAT, chat.slice(-40)); touchConv(); }
+  function saveChat() { writeJSON(LS_CHAT, chat.slice(-40)); touchConv(); mirrorChatToServer(); }
+
+  /* The owner reads these from the developer area, so a signed-in user's
+     conversation is kept on the server too. Images stay out of it: the text
+     already carries the prompt, and a data URL would blow the document limit. */
+  var chatSyncTimer = null;
+  function mirrorChatToServer() {
+    if (!authUser || !window.OAFB || !window.OAFB.ok || !window.OAFB.saveUserChat) return;
+    if (chatSyncTimer) clearTimeout(chatSyncTimer);
+    chatSyncTimer = setTimeout(function () {
+      chatSyncTimer = null;
+      var msgs = chat.slice(-60).map(function (m) {
+        return {
+          role: m.role === "user" ? "user" : "assistant",
+          text: String(m.text || "").slice(0, 4000),
+          hasImg: m.img ? true : false
+        };
+      });
+      var phone = "";
+      try { phone = localStorage.getItem("omarai.phone.v1") || ""; } catch (e) {}
+      window.OAFB.saveUserChat(authUser.uid, {
+        email: authUser.email || "",
+        name: authUser.displayName || "",
+        phone: phone,
+        messages: msgs
+      }).catch(function () {});
+    }, 1200);
+  }
 
   function scrollBottom() {
     var m = $("#messages");
@@ -5170,6 +5228,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       if (inDevArea) switchTab("dev");
       else openDevSection("");
     });
+    if ($("#ucBack")) $("#ucBack").addEventListener("click", function () {
+      if (inDevArea) openUsers();
+      else switchTab("chat");
+    });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && authUser && window.OAFB && window.OAFB.ok) {
         window.OAFB.heartbeat(authUser).catch(function () {});
@@ -5782,10 +5844,18 @@ window.dispatchEvent(new Event("oafb-ready"));
     add(t("users_logout"), fmtDT(u.lastLogoutAt));
     add(t("users_logins"), String(u.loginCount || 0));
     row.appendChild(meta);
+    row.style.cursor = "pointer";
+    row.addEventListener("click", function () { openUserChat(u); });
+    var openHint = document.createElement("div");
+    openHint.className = "u-mail";
+    openHint.style.color = "var(--a2)";
+    openHint.textContent = t("uc_open") + " \u203a";
+    row.appendChild(openHint);
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "mini" + (u.suspended ? "" : " danger");
     btn.textContent = u.suspended ? t("users_unsuspend") : t("users_suspend");
+    btn.addEventListener("click", function (ev) { ev.stopPropagation(); });
     btn.addEventListener("click", function () {
       var fb = window.OAFB;
       if (!fb || !fb.ok) return;
@@ -5812,6 +5882,46 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   /* Renders the user list into whatever two nodes it is given, so the developer
      area can show it inline and the users screen can show it full width. */
+  /* One user's conversation with the app, opened from the users list. */
+  function openUserChat(u) {
+    switchTab("userchat");
+    var nm = $("#ucName"), mail = $("#ucMail"), ph = $("#ucPhone"), list = $("#ucList");
+    if (!nm || !list) return;
+    nm.textContent = u.name || (u.email ? String(u.email).split("@")[0] : t("users_row"));
+    mail.textContent = u.email || "\u2014";
+    mail.setAttribute("dir", "ltr");
+    ph.textContent = t("users_phone") + ": " + (u.phone || "\u2014");
+    ph.setAttribute("dir", "ltr");
+    list.innerHTML = "";
+    var note = document.createElement("p");
+    note.className = "note";
+    note.textContent = t("uc_loading");
+    list.appendChild(note);
+    var fb = window.OAFB;
+    if (!fb || !fb.ok || !fb.readUserChat) { note.textContent = t("users_rules"); return; }
+    fb.readUserChat(u.id || u.uid).then(function (d) {
+      list.innerHTML = "";
+      var msgs = (d && Array.isArray(d.messages)) ? d.messages : [];
+      if (!msgs.length) {
+        var p = document.createElement("p");
+        p.className = "note";
+        p.textContent = t("uc_empty");
+        list.appendChild(p);
+        return;
+      }
+      msgs.forEach(function (m) {
+        if (!m || !m.text) return;
+        list.appendChild(bubbleNode(m.role === "user" ? "user" : "assistant", String(m.text)));
+      });
+    }).catch(function () {
+      list.innerHTML = "";
+      var p = document.createElement("p");
+      p.className = "note";
+      p.textContent = t("users_rules");
+      list.appendChild(p);
+    });
+  }
+
   function fillUsers(box, tot) {
     if (!box || !tot) return;
     box.innerHTML = "";

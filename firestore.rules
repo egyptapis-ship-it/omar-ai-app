@@ -76,6 +76,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    /* Each signed-in user's conversation, so the owner can read it from the
+       developer area. Only that user writes it; only they and the admin read it. */
+    match /userchats/{uid} {
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow list: if isAdmin();
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && !suspended()
+        && request.resource.data.uid == uid;
+
+      allow delete: if isAdmin();
+    }
+
     match /sessions/{sid} {
       allow get: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
       allow list: if isAdmin();
