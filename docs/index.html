@@ -1165,12 +1165,22 @@ window.OAFB = {
   ok: started,
   projectId: firebaseConfig.projectId,
   onAuth(cb) { if (!started) return () => {}; return onAuthStateChanged(auth, cb); },
-  redirectResult() { return started ? getRedirectResult(auth).catch(() => null) : Promise.resolve(null); },
+  redirectResult() { return started ? getRedirectResult(auth) : Promise.resolve(null); },
   signIn() {
     if (!started) return Promise.reject(new Error("firebase-not-ready"));
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    return isPhone() ? signInWithRedirect(auth, provider) : signInWithPopup(auth, provider);
+    /* A popup finishes in the page that started it, so it does not depend on
+       the redirect round-trip keeping its state through the browser's storage
+       partitioning, which is what silently failed on Android. The redirect
+       stays as the fallback for a browser that blocks the popup. */
+    return signInWithPopup(auth, provider).catch((err) => {
+      const code = String((err && err.code) || "");
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        return signInWithRedirect(auth, provider);
+      }
+      throw err;
+    });
   },
   signOutUser() { return started ? signOut(auth) : Promise.resolve(); },
   touchLogin, touchLogout, heartbeat,
@@ -1366,6 +1376,13 @@ window.dispatchEvent(new Event("oafb-ready"));
       auth_note: "بنسجّل اسمك وإيميلك ووقت دخولك بس، مفيش حاجة تانية.",
       auth_offline: "محتاج نت عشان تسجّل الدخول أول مرة.",
       auth_fail: "تسجيل الدخول ما كملش. جرّب تاني.",
+      auth_wait: "بفتح صفحة جوجل…",
+      auth_webview: "أنت فاتح التطبيق جوه تطبيق تاني، وجوجل مش بتسمح بتسجيل الدخول جوه الويب فيو. افتح اللينك من Chrome على الموبايل.",
+      auth_badkey: "إعدادات Firebase فيها مفتاح API مش صحيح، فتسجيل الدخول مستحيل يشتغل. المفتاح الصح موجود في إعدادات المشروع → General → Your apps → Web app.",
+      auth_domain: "الدومين ده مش مسجّل في Firebase كـ Authorized domain.",
+      auth_notenabled: "تسجيل الدخول بحساب جوجل مش مفعّل في المشروع.",
+      auth_popup: "المتصفح منع نافذة جوجل. جرّب تاني واسمح للنوافذ المطلعة.",
+      auth_net: "النت قطع أثناء تسجيل الدخول. جرّب تاني.",
       susp_title: "الحساب موقوف",
       susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
       users_row: "معرفة المستخدمين",
@@ -1560,6 +1577,13 @@ window.dispatchEvent(new Event("oafb-ready"));
       auth_note: "We store your name, email and sign-in times only.",
       auth_offline: "You need a connection to sign in the first time.",
       auth_fail: "Sign-in didn't complete. Try again.",
+      auth_wait: "Opening Google…",
+      auth_webview: "This app is running inside another app's web view, and Google refuses sign-in there. Open the link in Chrome on the phone.",
+      auth_badkey: "The Firebase API key in the app is not a valid key, so sign-in cannot work. The real key is in Project settings → General → Your apps → Web app.",
+      auth_domain: "This domain is not registered as an authorized domain in Firebase.",
+      auth_notenabled: "Google sign-in is not enabled for this project.",
+      auth_popup: "The browser blocked the Google window. Try again and allow pop-ups.",
+      auth_net: "The connection dropped during sign-in. Try again.",
       susp_title: "Account suspended",
       susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
       users_row: "Users",
@@ -4417,8 +4441,31 @@ window.dispatchEvent(new Event("oafb-ready"));
   function authStatus(kind, msg) {
     var el = $("#authStatus");
     if (!el) return;
-    el.className = "status" + (kind ? " " + kind : "");
+    /* Without the "show" class the element stays display:none, so every
+       sign-in error was written into a box nobody could see. */
+    el.className = "status" + (kind ? " show " + kind : " show");
     el.textContent = msg || "";
+  }
+
+  /* Google refuses OAuth inside an Android WebView, which is what the packaged
+     app uses. Say that plainly instead of failing with no message. */
+  function inWebView() {
+    var ua = navigator.userAgent || "";
+    if (/;\s*wv[;)]/.test(ua)) return true;
+    if (/Android/.test(ua) && !/Chrome\/\d+/.test(ua)) return true;
+    return !!(window.AndroidBridge || window.ReactNativeWebView || (window.Android && window.Android.openApp));
+  }
+
+  /* Turn a Firebase auth failure into something the owner can act on. */
+  function authErrorText(err) {
+    var code = String((err && err.code) || "").toLowerCase();
+    var msg = String((err && err.message) || "");
+    if (code.indexOf("api-key-not-valid") >= 0 || /API key not valid/i.test(msg)) return t("auth_badkey");
+    if (code.indexOf("unauthorized-domain") >= 0) return t("auth_domain");
+    if (code.indexOf("operation-not-allowed") >= 0) return t("auth_notenabled");
+    if (code.indexOf("popup-blocked") >= 0 || code.indexOf("popup-closed") >= 0) return t("auth_popup");
+    if (code.indexOf("network") >= 0) return t("auth_net");
+    return t("auth_fail") + (code ? " (" + code + ")" : "");
   }
   function fmtDT(v) {
     if (!v) return "—";
@@ -4485,7 +4532,10 @@ window.dispatchEvent(new Event("oafb-ready"));
         }
         return;
       }
-      try { fb.redirectResult(); } catch (e) {}
+      try {
+        var rr = fb.redirectResult();
+        if (rr && rr.catch) rr.catch(function (err) { authStatus("bad", authErrorText(err)); });
+      } catch (e) {}
       fb.onAuth(function (user) {
         if (!user) {
           authUser = null;
@@ -4505,9 +4555,10 @@ window.dispatchEvent(new Event("oafb-ready"));
   function googleSignIn() {
     var fb = window.OAFB;
     if (!fb || !fb.ok) { authStatus("bad", t("auth_offline")); return; }
-    authStatus("wait", t("users_loading"));
+    if (inWebView()) { authStatus("bad", t("auth_webview")); return; }
+    authStatus("wait", t("auth_wait"));
     var p = fb.signIn();
-    if (p && p.catch) p.catch(function () { authStatus("bad", t("auth_fail")); });
+    if (p && p.catch) p.catch(function (err) { authStatus("bad", authErrorText(err)); });
   }
 
   function signOutNow() {
