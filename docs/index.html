@@ -267,6 +267,15 @@ textarea#input:focus { border: none; box-shadow: none; }
 .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(4,7,13,.72); display: flex; align-items: flex-end; justify-content: center; }
 .sheet-card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .sheet-card h3 { font-size: 16px; margin-bottom: 6px; }
+/* keep the compact top bar from crowding the title on a phone */
+.top { gap: 8px; }
+.brand { min-width: 0; flex: 0 1 auto; }
+.brand-txt { min-width: 0; overflow: hidden; }
+.brand-txt h1 { font-size: 16px; white-space: nowrap; }
+.brand-txt p { display: none; }
+.top-actions { gap: 6px; flex: 0 0 auto; }
+.icon-btn { width: 34px; height: 34px; }
+.dev-entry { padding: 6px 8px; }
 .prov-chip {
   width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #06121c;
