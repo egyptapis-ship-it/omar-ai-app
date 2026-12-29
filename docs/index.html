@@ -134,6 +134,10 @@ a { color: var(--a2); }
   background: transparent; border: 1px solid var(--line); opacity: .9;
 }
 .say-pill.on { color: #fcd34d; border-color: rgba(252,211,77,.45); background: rgba(252,211,77,.12); opacity: 1; }
+.prov-change { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.prov-h { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
+.prov-recover { margin-top: 10px; }
+.prov-recover .note { margin: 0 0 10px; }
 .typing { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--a2); opacity: .5; animation: bl 1.1s infinite; }
 .typing i:nth-child(2) { animation-delay: .18s; }
@@ -1311,7 +1315,23 @@ window.dispatchEvent(new Event("oafb-ready"));
       prov_row: "المزوّد والمفتاح",
       prov_pass_lbl: "باسورد المزوّد والمفتاح",
       prov_enter: "دخول",
-      prov_wrong: "الباسورد خاطئ",
+      prov_wrong: "كلمة السر غلط.",
+      prov_change_pw: "تغيير كلمة السر",
+      prov_cur_lbl: "كلمة السر الحالية",
+      prov_new_lbl: "كلمة السر الجديدة",
+      prov_new2_lbl: "اكتبها تاني",
+      prov_pw_save: "حفظ",
+      prov_pw_saved: "اتغيّرت كلمة السر ✓",
+      prov_pw_empty: "اكتب كلمة السر الجديدة الأول.",
+      prov_pw_short: "كلمة السر الجديدة لازم 6 حروف أو أرقام على الأقل.",
+      prov_pw_mismatch: "الكلمتين مش زي بعض.",
+      prov_pw_wrong: "كلمة السر الحالية غلط.",
+      prov_hash_fail: "تعذّر حفظ كلمة السر على الجهاز. جرّب تاني.",
+      prov_forgot: "نسيت كلمة السر؟",
+      prov_recover_note: "مفيش كلمة سر بديلة نسترجعها. الطريقة الوحيدة إننا نمسح كلمة السر المحفوظة من الجهاز ده، وبعدها ترجع الافتراضية 123omar. المحادثات والمفتاح والمحفوظات مش هيتأثروا خالص.",
+      prov_recover_btn: "امسح كلمة السر وارجع للافتراضية",
+      prov_recovered: "اتمسحت. كلمة السر دلوقتي 123omar، غيّرها على طول.",
+      prov_scope_note: "كلمة السر دي بتقفل الشاشة على الجهاز ده بس، مش المفتاح نفسه: المفتاح متخزن في المتصفح مش على سيرفر.",
       prov_change: "تغيير الباسورد",
       prov_new_pass: "اكتب الباسورد الجديد",
       prov_changed: "اتغيّر ✓",
@@ -1513,7 +1533,23 @@ window.dispatchEvent(new Event("oafb-ready"));
       prov_row: "Provider & key",
       prov_pass_lbl: "Provider & key password",
       prov_enter: "Open",
-      prov_wrong: "Wrong password",
+      prov_wrong: "Wrong password.",
+      prov_change_pw: "Change password",
+      prov_cur_lbl: "Current password",
+      prov_new_lbl: "New password",
+      prov_new2_lbl: "Type it again",
+      prov_pw_save: "Save",
+      prov_pw_saved: "Password changed ✓",
+      prov_pw_empty: "Type the new password first.",
+      prov_pw_short: "The new password needs at least 6 characters.",
+      prov_pw_mismatch: "The two passwords do not match.",
+      prov_pw_wrong: "The current password is wrong.",
+      prov_hash_fail: "Could not save the password on this device. Try again.",
+      prov_forgot: "Forgot the password?",
+      prov_recover_note: "There is no second password to recover. The only way back is to clear the password saved on this device, which restores the default 123omar. Chats, the key and saved replies are not touched.",
+      prov_recover_btn: "Clear the password and use the default",
+      prov_recovered: "Cleared. The password is 123omar again, change it now.",
+      prov_scope_note: "This password locks this screen on this device only, not the key itself: the key lives in the browser, not on a server.",
       prov_change: "Change password",
       prov_new_pass: "Type the new password",
       prov_changed: "Changed ✓",
@@ -3161,8 +3197,35 @@ window.dispatchEvent(new Event("oafb-ready"));
   var provUnlocked = false;
   var panelHome = null;
 
-  function provPassword() {
-    try { return localStorage.getItem(LS_PROV_PASS) || "123omar"; } catch (e) { return "123omar"; }
+  var LS_PROV_HASH = "omarai.provhash.v1";
+  var PROV_DEFAULT = "123omar";
+
+  /* Only a SHA-256 hash is kept. An older build stored the password in the
+     clear; that value is hashed once and the plaintext key removed, so an old
+     password keeps working without staying readable on the device. */
+  function provStoredHash() {
+    try { return localStorage.getItem(LS_PROV_HASH) || ""; } catch (e) { return ""; }
+  }
+  function migrateProvPassword() {
+    var old = null;
+    try { old = localStorage.getItem(LS_PROV_PASS); } catch (e) { old = null; }
+    if (!old || provStoredHash()) return;
+    devHash(old).then(function (h) {
+      try { localStorage.setItem(LS_PROV_HASH, h); localStorage.removeItem(LS_PROV_PASS); } catch (e) {}
+    }).catch(function () {});
+  }
+  function provCheck(input) {
+    var stored = provStoredHash();
+    if (!stored) return Promise.resolve(String(input || "") === PROV_DEFAULT);
+    return devHash(String(input || "")).then(function (h) { return h === stored; })
+      .catch(function () { return false; });
+  }
+  function provSet(input) {
+    return devHash(String(input || "")).then(function (h) {
+      localStorage.setItem(LS_PROV_HASH, h);
+      try { localStorage.removeItem(LS_PROV_PASS); } catch (e) {}
+      return true;
+    });
   }
   function openPanel(title, bodyNode) {
     $("#setPanelTitle").textContent = title || "";
@@ -3187,21 +3250,117 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#setPanel").classList.add("hidden");
     $("#setList").classList.remove("hidden");
   }
+  function pwStatus(kind, msg) {
+    var st = $("#pwStatus");
+    if (!st) return;
+    st.className = "status show " + kind;
+    st.textContent = msg;
+  }
+
+  /* Changing the Settings password: current, new, new again. Nothing is stored
+     in the clear, and the default keeps working until it is changed. */
+  function provChangeForm() {
+    var wrap = document.createElement("div");
+    wrap.className = "prov-change";
+    var h = document.createElement("h3");
+    h.className = "prov-h";
+    h.textContent = t("prov_change_pw");
+    wrap.appendChild(h);
+    var rows = [
+      ["pwCur", "prov_cur_lbl", "current-password"],
+      ["pwNew", "prov_new_lbl", "new-password"],
+      ["pwNew2", "prov_new2_lbl", "new-password"]
+    ];
+    rows.forEach(function (r) {
+      var f = document.createElement("div");
+      f.className = "field";
+      var l = document.createElement("label");
+      l.className = "lbl";
+      l.textContent = t(r[1]);
+      l.setAttribute("for", r[0]);
+      var i = document.createElement("input");
+      i.id = r[0];
+      i.className = "in";
+      i.type = "password";
+      i.autocomplete = r[2];
+      f.appendChild(l);
+      f.appendChild(i);
+      wrap.appendChild(f);
+    });
+    var st = document.createElement("div");
+    st.className = "status";
+    st.id = "pwStatus";
+    wrap.appendChild(st);
+    var btns = document.createElement("div");
+    btns.className = "btns";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn primary grow";
+    save.id = "pwSave";
+    save.textContent = t("prov_pw_save");
+    btns.appendChild(save);
+    wrap.appendChild(btns);
+    var scope = document.createElement("p");
+    scope.className = "note";
+    scope.textContent = t("prov_scope_note");
+    wrap.appendChild(scope);
+
+    function savePw() {
+      var cur = $("#pwCur").value;
+      var a1 = $("#pwNew").value;
+      var b1 = $("#pwNew2").value;
+      if (!a1) { pwStatus("bad", t("prov_pw_empty")); return; }
+      if (a1.length < 6) { pwStatus("bad", t("prov_pw_short")); return; }
+      if (a1 !== b1) { pwStatus("bad", t("prov_pw_mismatch")); return; }
+      provCheck(cur).then(function (ok) {
+        if (!ok) { pwStatus("bad", t("prov_pw_wrong")); return; }
+        provSet(a1).then(function () {
+          $("#pwCur").value = "";
+          $("#pwNew").value = "";
+          $("#pwNew2").value = "";
+          pwStatus("ok", t("prov_pw_saved"));
+        }).catch(function () { pwStatus("bad", t("prov_hash_fail")); });
+      });
+    }
+    save.addEventListener("click", savePw);
+    ["pwCur", "pwNew", "pwNew2"].forEach(function (id) {
+      var el = wrap.querySelector("#" + id);
+      el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); savePw(); } });
+    });
+    return wrap;
+  }
+
+  /* No second password exists to recover, so say so and let him clear the saved
+     one. Only the two password keys are removed: chats, the key and saved
+     replies stay where they are. */
+  function provRecovery() {
+    var wrap = document.createElement("div");
+    wrap.className = "prov-recover";
+    var note = document.createElement("p");
+    note.className = "note";
+    note.textContent = t("prov_recover_note");
+    wrap.appendChild(note);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn grow";
+    btn.textContent = t("prov_recover_btn");
+    btn.addEventListener("click", function () {
+      try {
+        localStorage.removeItem(LS_PROV_HASH);
+        localStorage.removeItem(LS_PROV_PASS);
+      } catch (e) {}
+      var st = $("#provStatus");
+      if (st) { st.className = "status show ok"; st.textContent = t("prov_recovered"); }
+      btn.disabled = true;
+    });
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
   function providerPanel() {
     if (provUnlocked) {
       openPanel(t("prov_row"), $("#provBody"));
-      var chg = document.createElement("button");
-      chg.className = "mini";
-      chg.type = "button";
-      chg.textContent = t("prov_change");
-      chg.addEventListener("click", function () {
-        var next = window.prompt(t("prov_new_pass"), "");
-        if (next && next.length >= 3) {
-          try { localStorage.setItem(LS_PROV_PASS, next); } catch (e) {}
-          alert(t("prov_changed"));
-        }
-      });
-      $("#setPanelBody").appendChild(chg);
+      $("#setPanelBody").appendChild(provChangeForm());
       return;
     }
     openPanel(t("prov_row"), null);
@@ -3209,16 +3368,28 @@ window.dispatchEvent(new Event("oafb-ready"));
     body.innerHTML = '<div class="field"><label class="lbl">' + t("prov_pass_lbl") + '</label>' +
       '<input id="provPass" class="in" type="password" autocomplete="current-password" /></div>' +
       '<div class="status" id="provStatus"></div>' +
-      '<div class="btns"><button class="btn primary grow" id="provGo" type="button">' + t("prov_enter") + '</button></div>';
+      '<div class="btns"><button class="btn primary grow" id="provGo" type="button">' + t("prov_enter") + '</button></div>' +
+      '<p class="note">' + t("prov_scope_note") + '</p>';
+    var forgot = document.createElement("button");
+    forgot.type = "button";
+    forgot.className = "mini";
+    forgot.textContent = t("prov_forgot");
+    body.appendChild(forgot);
+    var rec = provRecovery();
+    rec.classList.add("hidden");
+    body.appendChild(rec);
+    forgot.addEventListener("click", function () { rec.classList.toggle("hidden"); });
     function attempt() {
-      if ($("#provPass").value === provPassword()) {
-        provUnlocked = true;
-        providerPanel();
-      } else {
-        var st = $("#provStatus");
-        st.className = "status show bad";
-        st.textContent = t("prov_wrong");
-      }
+      provCheck($("#provPass").value).then(function (ok) {
+        if (ok) {
+          provUnlocked = true;
+          providerPanel();
+        } else {
+          var st = $("#provStatus");
+          st.className = "status show bad";
+          st.textContent = t("prov_wrong");
+        }
+      });
     }
     $("#provGo").addEventListener("click", attempt);
     $("#provPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); attempt(); } });
@@ -4689,6 +4860,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   applyTsize();
   wireExtras();
   restoreDev();
+  migrateProvPassword();
   syncForm();
   applyLang();
   authBoot();
