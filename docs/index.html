@@ -334,6 +334,16 @@ textarea#input:focus { border: none; box-shadow: none; }
   body { font-size: 15.5px; }
 }
 
+/* ---------- chat background ---------- */
+#chatBg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-color: #080c15;
+  background-image: linear-gradient(180deg, rgba(8,12,21,.82) 0%, rgba(8,12,21,.9) 55%, rgba(8,12,21,.96) 100%), url("chat-bg.jpg");
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+.app { position: relative; z-index: 1; }
 /* ---------- opening screen ---------- */
 #splash {
   position: fixed; inset: 0; z-index: 90; background: #080c15;
@@ -389,6 +399,7 @@ textarea#input::placeholder { color: #6b7890; }
 </head>
 <body>
 <div id="splash"><img src="splash.jpg" alt="Omar AI" /></div>
+<div id="chatBg" aria-hidden="true"></div>
 <div class="app">
   <div class="aurora" aria-hidden="true"></div>
 
@@ -473,8 +484,8 @@ textarea#input::placeholder { color: #6b7890; }
     </section>
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
+      <div id="setList">
       <div class="card" id="setCard">
-        <div id="setList">
         <button class="row-btn" id="provRowBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l7.5-7.5M15 4.5l3 3M18 7l2-2"/></svg></span><span data-i18n="prov_row"></span><span class="chev">›</span></button>
         <div class="row-body" id="provBody">
         <p class="sub" id="setSub" style="margin-top:2px"></p>
@@ -523,7 +534,6 @@ textarea#input::placeholder { color: #6b7890; }
         <div class="row-body" id="delAccountBar"><span data-i18n="del_account_confirm"></span><span class="confirm" style="margin-top:8px"><button class="mini danger" id="delAccountYes" type="button" data-i18n="del_account_yes"></button><button class="mini" id="delAccountNo" type="button" data-i18n="cancel"></button></span></div>
       </div>
 
-        </div>
         <div id="setPanel" class="hidden">
           <button class="row-btn" id="setBack" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span data-i18n="set_back"></span></button>
           <h2 id="setPanelTitle" style="margin:12px 0 6px"></h2>
@@ -533,6 +543,7 @@ textarea#input::placeholder { color: #6b7890; }
 
       <div class="card">
         <button class="row-btn" id="devCardBtn" type="button"><span class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 10-6 .1 4 4 0 00-2.5 5.8 4 4 0 00.5 6.6A4 4 0 0012 18Z"/><path d="M12 5a3 3 0 116 .1 4 4 0 012.5 5.8 4 4 0 01-.5 6.6A4 4 0 0112 18Z"/><path d="M12 18v3"/></svg></span><span data-i18n="dev_entry"></span><span class="chev">›</span></button>
+      </div>
       </div>
 
       <div class="card">
