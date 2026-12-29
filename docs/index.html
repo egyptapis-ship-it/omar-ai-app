@@ -847,7 +847,7 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
     <section id="screen-users" class="screen" role="tabpanel">
       <div class="card">
         <h2 data-i18n="users_title"></h2>
-        <p class="sub" id="usersSub" data-i18n="users_ip_note"></p>
+        <p class="sub" id="usersSub"></p>
         <div class="users-total" id="usersTotal"></div>
         <div id="usersList" class="hist-list"></div>
         <div class="btns" style="margin-top:12px">
@@ -2000,7 +2000,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     var csi2 = $("#convSearchInput");
     if (csi2) csi2.placeholder = t("chat_search_ph");
     var us = $("#usersSub");
-    if (us) us.textContent = t("users_sub");
+    if (us) us.textContent = t("users_sub") + " " + t("users_ip_note");
     renderHist();
 
     $("#setSub").textContent = t("set_sub");
