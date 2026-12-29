@@ -2,7 +2,7 @@
    Makes the app installable and opens it with no network at all.
    The page itself is network-first so a new version shows up as soon as it is
    online; the artwork, icons and manifest are cache-first. */
-const CACHE = "omar-ai-v1";
+const CACHE = "omar-ai-v2";
 const SHELL = [
   "./",
   "index.html",
