@@ -405,6 +405,7 @@ textarea#input::placeholder { color: #6b7890; }
     </div>
     <div class="top-actions">
       <button id="devEntryBtn" class="dev-entry" type="button"><span data-i18n="dev_entry"></span></button>
+      <button id="histBtn" class="icon-btn" type="button" aria-label="Chats"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
       <button id="gearBtn" class="icon-btn" type="button" aria-label="Settings">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <circle cx="12" cy="12" r="3.1" />
@@ -417,11 +418,6 @@ textarea#input::placeholder { color: #6b7890; }
   <main class="main">
     <!-- ========== CHAT ========== -->
     <section id="screen-chat" class="screen is-active" role="tabpanel">
-      <div class="chat-tools">
-        <button id="histBtn" class="icon-btn" type="button" aria-label="Chats"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button>
-        <button id="newChatBtn" class="icon-btn" type="button" aria-label="New chat"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-        <button id="delCurBtn" class="icon-btn" type="button" aria-label="Delete chat"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M6.5 7l.8 12.1A1.5 1.5 0 008.8 20.5h6.4a1.5 1.5 0 001.5-1.4L17.5 7"/></svg></button>
-      </div>
       <div class="hero" id="hero">
         <div class="hero-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="url(#hm1)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -443,12 +439,16 @@ textarea#input::placeholder { color: #6b7890; }
     </section>
 
     <!-- ========== DEVELOPER CHAT ========== -->
-    <div id="delBar"><span data-i18n="del_confirm"></span><span class="confirm"><button class="mini danger" id="delYes" type="button" data-i18n="del_yes"></button><button class="mini" id="delNo" type="button" data-i18n="cancel"></button></span></div>
     <section id="screen-history" class="screen" role="tabpanel">
       <div class="card">
         <h2 data-i18n="hist_title"></h2>
         <p class="sub" data-i18n="hist_sub"></p>
         <div id="histList" class="hist-list"></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn grow" id="newChatBtn" type="button" data-i18n="new_chat"></button>
+          <button class="btn grow" id="delCurBtn" type="button" data-i18n="del_current"></button>
+        </div>
+        <div id="delBar"><span data-i18n="del_confirm"></span><span class="confirm"><button class="mini danger" id="delYes" type="button" data-i18n="del_yes"></button><button class="mini" id="delNo" type="button" data-i18n="cancel"></button></span></div>
         <div class="btns" style="margin-top:12px">
           <button class="btn grow" id="histClose" type="button" data-i18n="hist_back"></button>
         </div>
@@ -687,6 +687,7 @@ textarea#input::placeholder { color: #6b7890; }
       voice_listen: "بسمعك…",
       hist_row: "المحادثات",
       del_account: "حذف الحساب",
+      del_current: "حذف المحادثة الحالية",
       del_account_confirm: "ده هيمسح كل حاجة على الجهاز: المحادثات والإعدادات والمفتاح. متأكد؟",
       del_account_yes: "أيوه امسح كل حاجة",
       prov_row: "المزوّد والمفتاح",
@@ -779,6 +780,7 @@ textarea#input::placeholder { color: #6b7890; }
       voice_listen: "Listening…",
       hist_row: "Chats",
       del_account: "Delete account",
+      del_current: "Delete current chat",
       del_account_confirm: "This erases everything on this device: chats, settings and the key. Are you sure?",
       del_account_yes: "Yes, erase everything",
       prov_row: "Provider & key",
