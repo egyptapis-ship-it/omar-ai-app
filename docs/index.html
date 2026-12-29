@@ -894,6 +894,11 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
     </section>
 
     <section id="screen-users" class="screen" role="tabpanel">
+      <div class="card" id="escCard">
+        <h3 class="prov-h" data-i18n="esc_title"></h3>
+        <p class="note" data-i18n="esc_sub"></p>
+        <div id="escList"></div>
+      </div>
       <div class="card">
         <h2 data-i18n="users_title"></h2>
         <p class="sub" id="usersSub"></p>
@@ -1309,6 +1314,14 @@ window.OAFB = {
     await setDoc(doc(db, "userchats", uid),
       Object.assign({ uid }, payload, { updatedAt: serverTimestamp() }), { merge: true });
   },
+  async addEscalation(payload) {
+    await addDoc(collection(db, "escalations"),
+      Object.assign({}, payload, { createdAt: serverTimestamp() }));
+  },
+  async listEscalations() {
+    const snap = await getDocs(query(collection(db, "escalations"), orderBy("createdAt", "desc")));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  },
   async readUserChat(uid) {
     const snap = await getDoc(doc(db, "userchats", uid));
     return snap.exists() ? snap.data() : null;
@@ -1583,6 +1596,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "بجيب المحادثة…",
       uc_empty: "مفيش محادثة متخزنة للمستخدم ده لسه.",
       uc_title: "المحادثة",
+      esc_title: "طلبات محتاجة تدخّلك",
+      esc_sub: "طلبات مستخدمين التطبيق العادي مردّ عليهاش أو اتقال إنها مش موجودة.",
+      esc_empty: "مفيش طلبات محتاجة تدخل دلوقتي.",
+      esc_asked: "طلب:",
       users_title: "المستخدمين",
       users_sub: "كل اللي دخلوا التطبيق بحساب جوجل.",
       users_total: "إجمالي المستخدمين:",
@@ -1862,6 +1879,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "Loading the conversation…",
       uc_empty: "No stored conversation for this user yet.",
       uc_title: "Conversation",
+      esc_title: "Requests that need you",
+      esc_sub: "Requests the normal chat refused or said it could not do.",
+      esc_empty: "No requests need you right now.",
+      esc_asked: "Asked:",
       users_title: "Users",
       users_sub: "Everyone who signed in to the app with Google.",
       users_total: "Total users:",
@@ -2646,7 +2667,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     var msgs = [{ role: "system", content: sysPrompt() }];
     chat.slice(-16).forEach(function (m) { msgs.push({ role: m.role, content: m.text }); });
     streamInto(node, msgs, function (err, out) {
-      if (!err && out) { chat.push({ role: "assistant", text: out }); saveChat(); renderChat(); scrollBottom(); }
+      if (!err && out) { chat.push({ role: "assistant", text: out }); saveChat(); renderChat(); scrollBottom(); maybeEscalate(out); }
       if (err) node.classList.add("err");
     });
   }
@@ -5882,6 +5903,88 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   /* Renders the user list into whatever two nodes it is given, so the developer
      area can show it inline and the users screen can show it full width. */
+  /* When the normal chat refuses a request or says the app cannot do it, the
+     owner hears about it with the person's email, phone and what they asked. */
+  var ESC_PAT = /(مش موجود|غير متاح|مش متاح|مش بيدعم|لا يدعم|مش بقدر|لا أستطيع|مش قادر|مقدرش|لا يمكنني|مش مسموح|أرفض مساعدتك|\b(i can't|i cannot|i am unable|i'm unable|not available|not supported|can't help with|cannot help with|unable to help|i won't)\b)/i;
+  var lastEscAsk = "";
+
+  function maybeEscalate(reply) {
+    var out = String(reply || "");
+    if (!out || !ESC_PAT.test(out)) return;
+    if (!authUser) return;
+    var ask = "";
+    for (var i = chat.length - 1; i >= 0; i--) {
+      if (chat[i] && chat[i].role === "user") { ask = String(chat[i].text || ""); break; }
+    }
+    if (!ask || ask === lastEscAsk) return;
+    lastEscAsk = ask;
+    var phone = "";
+    try { phone = localStorage.getItem("omarai.phone.v1") || ""; } catch (e) {}
+    if (!window.OAFB || !window.OAFB.ok || !window.OAFB.addEscalation) return;
+    window.OAFB.addEscalation({
+      uid: authUser.uid,
+      email: authUser.email || "",
+      phone: phone,
+      ask: ask.slice(0, 800),
+      reply: out.slice(0, 800)
+    }).catch(function () {});
+  }
+
+  function fillEscalations() {
+    var box = $("#escList");
+    if (!box) return;
+    box.innerHTML = "";
+    var fb = window.OAFB;
+    if (!fb || !fb.ok || !fb.listEscalations) {
+      var p0 = document.createElement("p");
+      p0.className = "note";
+      p0.textContent = t("users_rules");
+      box.appendChild(p0);
+      return;
+    }
+    fb.listEscalations().then(function (list) {
+      box.innerHTML = "";
+      if (!list.length) {
+        var p = document.createElement("p");
+        p.className = "note";
+        p.textContent = t("esc_empty");
+        box.appendChild(p);
+        return;
+      }
+      list.slice(0, 20).forEach(function (e) {
+        var row = document.createElement("div");
+        row.className = "u-row";
+        var top = document.createElement("div");
+        top.className = "u-top";
+        var nm = document.createElement("span");
+        nm.className = "u-name";
+        nm.textContent = e.email || e.uid || "";
+        top.appendChild(nm);
+        row.appendChild(top);
+        var ph = document.createElement("div");
+        ph.className = "u-mail";
+        ph.setAttribute("dir", "ltr");
+        ph.textContent = t("users_phone") + ": " + (e.phone || "\u2014");
+        row.appendChild(ph);
+        var ask = document.createElement("div");
+        ask.className = "u-mail";
+        ask.textContent = t("esc_asked") + " " + String(e.ask || "").slice(0, 160);
+        row.appendChild(ask);
+        var when = document.createElement("div");
+        when.className = "u-meta";
+        when.textContent = fmtDT(e.createdAt);
+        row.appendChild(when);
+        box.appendChild(row);
+      });
+    }).catch(function () {
+      box.innerHTML = "";
+      var p = document.createElement("p");
+      p.className = "note";
+      p.textContent = t("users_rules");
+      box.appendChild(p);
+    });
+  }
+
   /* One user's conversation with the app, opened from the users list. */
   function openUserChat(u) {
     switchTab("userchat");
@@ -5924,6 +6027,7 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   function fillUsers(box, tot) {
     if (!box || !tot) return;
+    fillEscalations();
     box.innerHTML = "";
     tot.textContent = t("users_loading");
     var fb = window.OAFB;

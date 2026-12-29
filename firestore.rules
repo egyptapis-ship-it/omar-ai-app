@@ -76,6 +76,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    /* Requests the normal chat refused or could not do, so the owner can see
+       them with the person's email and phone. Anyone signed in may add one for
+       themselves; only the admin reads them. */
+    match /escalations/{eid} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && !suspended();
+      allow get, list, delete: if isAdmin();
+    }
+
     /* Each signed-in user's conversation, so the owner can read it from the
        developer area. Only that user writes it; only they and the admin read it. */
     match /userchats/{uid} {
