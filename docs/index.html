@@ -535,6 +535,10 @@ textarea#input::placeholder { color: #6b7890; }
 .row-btn { transition: background .15s var(--ease), border-color .15s var(--ease); }
 .row-btn:hover { background: #182136; }
 .row-body { animation: oaFade .16s var(--ease); }
+/* the four developer words read as one short list */
+#devsetRoot .set-item + .set-item { border-top: 1px solid rgba(255,255,255,.06); }
+#devsetRoot .set-item { padding: 9px 4px; }
+html[data-theme="light"] #devsetRoot .set-item + .set-item { border-top-color: rgba(12,20,35,.08); }
 .prov-chip { box-shadow: 0 8px 20px rgba(34,211,238,.22); transition: transform .12s var(--ease); }
 .presets { animation: oaFade .16s var(--ease); }
 .hist-row { transition: border-color .15s var(--ease), background .15s var(--ease); }
@@ -937,16 +941,7 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
 
     </section>
     <section id="screen-devsettings" class="screen" role="tabpanel">
-      <div class="card">
-        <h2 data-i18n="devset_title"></h2>
-        <p class="sub" data-i18n="devset_sub"></p>
-        <div class="btns" style="margin-top:10px">
-          <button class="btn grow" id="devsetBack" type="button" data-i18n="devset_back"></button>
-        </div>
-      </div>
-      <div class="card" id="devsetCredsCard"></div>
-      <div class="card" id="devsetProvCard"></div>
-      <div class="card" id="devsetNavCard"></div>
+      <div id="devsetRoot"></div>
     </section>
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
@@ -1425,6 +1420,15 @@ window.dispatchEvent(new Event("oafb-ready"));
       devset_up: "فوق",
       devset_down: "تحت",
       devset_now: "دلوقتي",
+      devset_sec_users: "المستخدمين",
+      devset_sec_look: "شكل التطبيق",
+      devset_sec_pass: "كلمة السر",
+      devset_gate_h: "ادخل كلمة سر المطور عشان تفتح الإعدادات.",
+      devset_gate_btn: "دخول",
+      devset_chat_prov: "مزوّد المحادثة",
+      devset_img_prov: "مزوّد الصور",
+      devset_back_list: "رجوع",
+      test_busy: "الخدمة مشغولة دلوقتي (حد الاستخدام). استنى شوية وجرّب تاني.",
       tab_users: "معرفة المستخدمين",
       users_ip: "IP",
       users_ip_note: "الـ IP بيقول مدينة تقريبية، مش مكان دقيق، وبيغلط لو الدخول من VPN.",
@@ -1684,6 +1688,15 @@ window.dispatchEvent(new Event("oafb-ready"));
       devset_up: "Up",
       devset_down: "Down",
       devset_now: "now",
+      devset_sec_users: "Users",
+      devset_sec_look: "App layout",
+      devset_sec_pass: "Password",
+      devset_gate_h: "Enter the developer password to open the settings.",
+      devset_gate_btn: "Enter",
+      devset_chat_prov: "Chat provider",
+      devset_img_prov: "Image provider",
+      devset_back_list: "Back",
+      test_busy: "The service is busy right now (usage limit). Wait a moment and try again.",
       tab_users: "Users",
       users_ip: "IP",
       users_ip_note: "An IP points at an approximate city, not a precise place, and it is wrong behind a VPN.",
@@ -3710,90 +3723,178 @@ window.dispatchEvent(new Event("oafb-ready"));
     return f;
   }
 
-  function renderDevSettings() {
-    var creds = $("#devsetCredsCard");
-    var prov = $("#devsetProvCard");
-    var navc = $("#devsetNavCard");
-    if (!creds || !prov || !navc) return;
+  /* ---------------- developer settings: one gate, four plain words ---------------- */
+  var devSec = "", devChatProvOpen = false, devImgProvOpen = false;
 
-    creds.innerHTML = "";
-    var h = document.createElement("h3");
-    h.className = "prov-h";
-    h.textContent = t("devset_creds");
-    creds.appendChild(h);
-    creds.appendChild(devsetField("devsetCur", t("devset_cur"), "password"));
-    creds.appendChild(devsetField("devsetNewName", t("devset_newname"), "text", devName()));
-    creds.appendChild(devsetField("devsetNewPass", t("devset_newpass"), "password"));
-    creds.appendChild(devsetField("devsetNewPass2", t("devset_newpass2"), "password"));
-    var st = document.createElement("div");
-    st.className = "status";
-    st.id = "devsetStatus";
-    creds.appendChild(st);
-    var btns = document.createElement("div");
-    btns.className = "btns";
-    var save = document.createElement("button");
-    save.type = "button";
-    save.className = "btn primary grow";
-    save.textContent = t("devset_save");
-    btns.appendChild(save);
-    creds.appendChild(btns);
+  function openDevSection(sec) {
+    devSec = sec || "";
+    devChatProvOpen = false;
+    devImgProvOpen = false;
+    openDevSettings();
+  }
 
-    function say(kind, msg) {
-      st.className = "status show " + kind;
-      st.textContent = msg;
+  function devSay(id, kind, msg) {
+    var el = $("#" + id);
+    if (!el) return;
+    el.className = "status show " + kind;
+    el.textContent = msg;
+  }
+
+  function devBackButton(label, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn grow";
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  /* a row inside a section: the label and, optionally, the current value */
+  function devRow(label, hint, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "set-item";
+    var t1 = document.createElement("span");
+    t1.style.flex = "1";
+    t1.style.textAlign = "start";
+    t1.textContent = label;
+    b.appendChild(t1);
+    if (hint) {
+      var t2 = document.createElement("span");
+      t2.className = "fav-count";
+      t2.textContent = hint;
+      b.appendChild(t2);
     }
-    save.addEventListener("click", function () {
-      var cur = $("#devsetCur").value;
-      var nm = $("#devsetNewName").value.trim();
-      var p1 = $("#devsetNewPass").value;
-      var p2 = $("#devsetNewPass2").value;
-      devHash(cur).then(function (hex) {
-        if (hex !== devHashCurrent()) { say("bad", t("devset_wrong")); return; }
-        if (nm.length < 2) { say("bad", t("devset_badname")); return; }
-        if (p1 && p1.length < 6) { say("bad", t("devset_badpass")); return; }
-        if (p1 !== p2) { say("bad", t("devset_mismatch")); return; }
-        try { localStorage.setItem(LS_DEV_NAME, nm); } catch (e) {}
-        if (!p1) { say("ok", t("devset_saved")); return; }
-        devHash(p1).then(function (h2) {
-          try { localStorage.setItem(LS_DEV_HASH, h2); } catch (e) {}
-          $("#devsetNewPass").value = "";
-          $("#devsetNewPass2").value = "";
-          $("#devsetCur").value = "";
-          say("ok", t("devset_saved"));
-        }).catch(function () { say("bad", t("prov_hash_fail")); });
-      }).catch(function () { say("bad", t("prov_hash_fail")); });
-    });
+    if (onClick) b.addEventListener("click", onClick);
+    return b;
+  }
 
-    prov.innerHTML = "";
-    var ph = document.createElement("h3");
-    ph.className = "prov-h";
-    ph.textContent = t("devset_prov");
-    prov.appendChild(ph);
-    var pn = document.createElement("p");
-    pn.className = "note";
-    pn.textContent = t("devset_prov_note");
-    prov.appendChild(pn);
-    var pb = document.createElement("div");
-    pb.className = "btns";
-    var pbtn = document.createElement("button");
-    pbtn.type = "button";
-    pbtn.className = "btn grow";
-    pbtn.textContent = t("devset_open_prov");
-    pbtn.addEventListener("click", providerPanel);
-    pb.appendChild(pbtn);
-    prov.appendChild(pb);
+  function provLabel(p) {
+    if (p === "cloudflare") return "Cloudflare";
+    if (p === "pollinations") return "Pollinations";
+    return String(p || "");
+  }
 
-    navc.innerHTML = "";
-    var nh = document.createElement("h3");
-    nh.className = "prov-h";
-    nh.textContent = t("devset_nav");
-    navc.appendChild(nh);
+  function devChatValues() {
+    var v = {
+      provider: settings.provider,
+      baseUrl: settings.baseUrl,
+      apiKey: $("#dcKey") ? $("#dcKey").value.trim() : settings.apiKey,
+      model: settings.model
+    };
+    if (settings.provider === "custom") {
+      if ($("#dcBase")) v.baseUrl = $("#dcBase").value.trim();
+      if ($("#dcModel")) v.model = $("#dcModel").value.trim();
+    }
+    return v;
+  }
+
+  function devChatTest() {
+    var v = devChatValues();
+    if (!v.apiKey) { devSay("dcStatus", "bad", t("key_needed")); return; }
+    devSay("dcStatus", "wait", t("testing"));
+    var backup = { provider: settings.provider, baseUrl: settings.baseUrl, apiKey: settings.apiKey, model: settings.model };
+    applyValues(v);
+    streamChat([{ role: "user", content: "ping" }], { stream: false, maxTokens: TEST_MAX_TOKENS })
+      .then(function () { devSay("dcStatus", "ok", t("test_ok")); })
+      .catch(function (err) {
+        var m = String((err && err.message) || "");
+        if (/HTTP (402|429)/.test(m)) devSay("dcStatus", "wait", t("test_busy"));
+        else devSay("dcStatus", "bad", t("test_fail") + " \u2014 " + friendlyError(err));
+      })
+      .then(function () { applyValues(backup); });
+  }
+
+  /* Provider and key: the chat row first, then the image row. A provider only
+     shows the fields it actually uses, and nothing else. */
+  function renderDevProviderSection(body) {
+    body.appendChild(devRow(t("devset_chat_prov"), String(settings.provider || ""), function () {
+      devChatProvOpen = !devChatProvOpen;
+      renderDevSettings();
+    }));
+    if (devChatProvOpen) {
+      var box = document.createElement("div");
+      box.className = "row-body show";
+      var chips = document.createElement("div");
+      chips.className = "presets";
+      [["groq", "Groq"], ["openai", "OpenAI"], ["gemini", "Gemini"], ["custom", t("preset_custom")]].forEach(function (p) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "preset" + (settings.provider === p[0] ? " on" : "");
+        b.textContent = p[1];
+        b.addEventListener("click", function () {
+          settings.provider = p[0];
+          if (p[0] !== "custom") {
+            settings.baseUrl = PRESETS[p[0]].baseUrl;
+            settings.model = PRESETS[p[0]].model;
+          }
+          saveSettings();
+          renderDevSettings();
+        });
+        chips.appendChild(b);
+      });
+      box.appendChild(chips);
+      box.appendChild(devsetField("dcKey", t("key_lbl"), "password", settings.apiKey));
+      if (settings.provider === "custom") {
+        box.appendChild(devsetField("dcBase", t("base_lbl"), "url", settings.baseUrl));
+        box.appendChild(devsetField("dcModel", t("model_lbl"), "text", settings.model));
+      }
+      var st = document.createElement("div");
+      st.className = "status";
+      st.id = "dcStatus";
+      box.appendChild(st);
+      var btns = document.createElement("div");
+      btns.className = "btns";
+      var save = document.createElement("button");
+      save.type = "button";
+      save.className = "btn primary grow";
+      save.textContent = t("save");
+      save.addEventListener("click", function () {
+        applyValues(devChatValues());
+        saveSettings();
+        devSay("dcStatus", "ok", t("saved"));
+      });
+      btns.appendChild(save);
+      var test = document.createElement("button");
+      test.type = "button";
+      test.className = "btn grow";
+      test.textContent = t("test");
+      test.addEventListener("click", devChatTest);
+      btns.appendChild(test);
+      box.appendChild(btns);
+      body.appendChild(box);
+    }
+
+    body.appendChild(devRow(t("devset_img_prov"), provLabel(imgProv.provider), function () {
+      devImgProvOpen = !devImgProvOpen;
+      renderDevSettings();
+    }));
+    if (devImgProvOpen) {
+      var ibox = document.createElement("div");
+      ibox.className = "row-body show";
+      var host = document.createElement("div");
+      host.id = "imgProvHost";
+      ibox.appendChild(host);
+      body.appendChild(ibox);
+    }
+  }
+
+  function renderDevUsersSection(body) {
+    var tot = document.createElement("div");
+    tot.className = "users-total";
+    body.appendChild(tot);
+    var list = document.createElement("div");
+    list.className = "hist-list";
+    body.appendChild(list);
+    fillUsers(list, tot);
+  }
+
+  function renderDevLookSection(body) {
     var nn = document.createElement("p");
     nn.className = "note";
     nn.textContent = t("devset_nav_note");
-    navc.appendChild(nn);
-    var pref = navPref();
-    pref.forEach(function (p, i) {
+    body.appendChild(nn);
+    navPref().forEach(function (p, i) {
       var row = document.createElement("div");
       row.className = "hist-row";
       var lab = document.createElement("b");
@@ -3804,7 +3905,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       var toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "mini" + (p.on ? " on" : "");
-      toggle.textContent = p.on ? "✓" : "—";
+      toggle.textContent = p.on ? "\u2713" : "\u2014";
       toggle.disabled = fixed;
       toggle.addEventListener("click", function () {
         var q = navPref();
@@ -3816,7 +3917,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       var up = document.createElement("button");
       up.type = "button";
       up.className = "mini";
-      up.textContent = "▲";
+      up.textContent = "\u25B2";
       up.setAttribute("aria-label", t("devset_up"));
       up.disabled = i === 0;
       up.addEventListener("click", function () {
@@ -3830,9 +3931,9 @@ window.dispatchEvent(new Event("oafb-ready"));
       var dn = document.createElement("button");
       dn.type = "button";
       dn.className = "mini";
-      dn.textContent = "▼";
+      dn.textContent = "\u25BC";
       dn.setAttribute("aria-label", t("devset_down"));
-      dn.disabled = i === pref.length - 1;
+      dn.disabled = i === navPref().length - 1;
       dn.addEventListener("click", function () {
         var q = navPref();
         if (i >= q.length - 1) return;
@@ -3841,8 +3942,160 @@ window.dispatchEvent(new Event("oafb-ready"));
         renderDevSettings();
       });
       row.appendChild(dn);
-      navc.appendChild(row);
+      body.appendChild(row);
     });
+  }
+
+  function renderDevPassSection(body) {
+    body.appendChild(devsetField("devsetCur", t("devset_cur"), "password", ""));
+    body.appendChild(devsetField("devsetNewName", t("devset_newname"), "text", devName()));
+    body.appendChild(devsetField("devsetNewPass", t("devset_newpass"), "password", ""));
+    body.appendChild(devsetField("devsetNewPass2", t("devset_newpass2"), "password", ""));
+    var st = document.createElement("div");
+    st.className = "status";
+    st.id = "devsetStatus";
+    body.appendChild(st);
+    var btns = document.createElement("div");
+    btns.className = "btns";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn primary grow";
+    save.textContent = t("devset_save");
+    btns.appendChild(save);
+    body.appendChild(btns);
+    save.addEventListener("click", function () {
+      var cur = $("#devsetCur").value;
+      var nm = $("#devsetNewName").value.trim();
+      var p1 = $("#devsetNewPass").value;
+      var p2 = $("#devsetNewPass2").value;
+      devHash(cur).then(function (hex) {
+        if (hex !== devHashCurrent()) { devSay("devsetStatus", "bad", t("devset_wrong")); return; }
+        if (nm.length < 2) { devSay("devsetStatus", "bad", t("devset_badname")); return; }
+        if (p1 && p1.length < 6) { devSay("devsetStatus", "bad", t("devset_badpass")); return; }
+        if (p1 !== p2) { devSay("devsetStatus", "bad", t("devset_mismatch")); return; }
+        try { localStorage.setItem(LS_DEV_NAME, nm); } catch (e) {}
+        if (!p1) { devSay("devsetStatus", "ok", t("devset_saved")); return; }
+        devHash(p1).then(function (h2) {
+          try { localStorage.setItem(LS_DEV_HASH, h2); } catch (e) {}
+          $("#devsetNewPass").value = "";
+          $("#devsetNewPass2").value = "";
+          $("#devsetCur").value = "";
+          devSay("devsetStatus", "ok", t("devset_saved"));
+        }).catch(function () { devSay("devsetStatus", "bad", t("prov_hash_fail")); });
+      }).catch(function () { devSay("devsetStatus", "bad", t("prov_hash_fail")); });
+    });
+  }
+
+  function renderDevSettings() {
+    var root = $("#devsetRoot");
+    if (!root) return;
+    root.innerHTML = "";
+
+    /* one password gate for the whole developer area */
+    if (!devUnlocked) {
+      var gate = document.createElement("div");
+      gate.className = "card";
+      var gh = document.createElement("h2");
+      gh.textContent = t("devset_title");
+      gate.appendChild(gh);
+      var gs = document.createElement("p");
+      gs.className = "sub";
+      gs.textContent = t("devset_gate_h");
+      gate.appendChild(gs);
+      gate.appendChild(devsetField("devsetGatePass", t("dev_pass_ph"), "password", ""));
+      var gst = document.createElement("div");
+      gst.className = "status";
+      gst.id = "devsetGateStatus";
+      gate.appendChild(gst);
+      var gb = document.createElement("div");
+      gb.className = "btns";
+      var go = document.createElement("button");
+      go.type = "button";
+      go.className = "btn primary grow";
+      go.textContent = t("devset_gate_btn");
+      gb.appendChild(go);
+      gate.appendChild(gb);
+      var gb2 = document.createElement("div");
+      gb2.className = "btns";
+      gb2.style.marginTop = "8px";
+      gb2.appendChild(devBackButton(t("devset_back"), function () { switchTab("chat"); }));
+      gate.appendChild(gb2);
+      root.appendChild(gate);
+      function gateTry() {
+        var pass = $("#devsetGatePass").value;
+        if (!pass) { devSay("devsetGateStatus", "bad", t("dev_wrong")); return; }
+        devHash(pass).then(function (hex) {
+          if (hex !== devHashCurrent()) { devSay("devsetGateStatus", "bad", t("dev_wrong")); return; }
+          devUnlocked = true;
+          refreshDevUi();
+          renderDevSettings();
+        }).catch(function () { devSay("devsetGateStatus", "bad", t("dev_need_https")); });
+      }
+      go.addEventListener("click", gateTry);
+      $("#devsetGatePass").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); gateTry(); }
+      });
+      return;
+    }
+
+    /* four plain words; one opens at a time, and the same word closes it */
+    var card = document.createElement("div");
+    card.className = "card";
+    var h = document.createElement("h2");
+    h.textContent = t("devset_title");
+    card.appendChild(h);
+    var p = document.createElement("p");
+    p.className = "sub";
+    p.textContent = t("devset_sub");
+    card.appendChild(p);
+
+    [["prov", t("prov_row")], ["users", t("devset_sec_users")], ["look", t("devset_sec_look")], ["pass", t("devset_sec_pass")]].forEach(function (sec) {
+      var open = devSec === sec[0];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "set-item";
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      var sp = document.createElement("span");
+      sp.style.flex = "1";
+      sp.style.textAlign = "start";
+      sp.textContent = sec[1];
+      b.appendChild(sp);
+      b.addEventListener("click", function () {
+        devSec = open ? "" : sec[0];
+        devChatProvOpen = false;
+        devImgProvOpen = false;
+        renderDevSettings();
+      });
+      card.appendChild(b);
+      if (!open) return;
+      var body = document.createElement("div");
+      body.className = "row-body show";
+      body.id = "devSecBody";
+      card.appendChild(body);
+      if (sec[0] === "prov") renderDevProviderSection(body);
+      else if (sec[0] === "users") renderDevUsersSection(body);
+      else if (sec[0] === "look") renderDevLookSection(body);
+      else renderDevPassSection(body);
+      var backWrap = document.createElement("div");
+      backWrap.className = "btns";
+      backWrap.style.marginTop = "10px";
+      backWrap.appendChild(devBackButton(t("devset_back_list"), function () {
+        devSec = "";
+        devChatProvOpen = false;
+        devImgProvOpen = false;
+        renderDevSettings();
+      }));
+      body.appendChild(backWrap);
+    });
+
+    root.appendChild(card);
+
+    var c2 = document.createElement("div");
+    c2.className = "card";
+    c2.appendChild(devBackButton(t("devset_back"), function () { switchTab("chat"); }));
+    root.appendChild(c2);
+
+    if (devImgProvOpen) renderImageProvider();
   }
 
   function openDevSettings() {
@@ -4353,7 +4606,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#devDrawBtn").addEventListener("click", devDraw);
     $("#devLoginBtn").addEventListener("click", devLogin);
     $("#micBtn").addEventListener("click", startVoice);
-    if ($("#provDevBtn")) $("#provDevBtn").addEventListener("click", providerPanel);
+    if ($("#provDevBtn")) $("#provDevBtn").addEventListener("click", function () { openDevSection("prov"); });
     $("#setBack").addEventListener("click", closePanel);
     $("#voiceRowBtn").addEventListener("click", function () { renderVoiceSheet(); $("#voiceSheet").classList.remove("hidden"); });
     $("#voiceClose").addEventListener("click", function () { $("#voiceSheet").classList.add("hidden"); });
@@ -4368,7 +4621,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#delAccountNo").addEventListener("click", function () { $("#delAccountBar").classList.remove("show"); });
     $("#devEntryBtn").addEventListener("click", openDevSheet);
     if ($("#devsetBack")) $("#devsetBack").addEventListener("click", function () { switchTab("chat"); });
-    $("#devCardBtn").addEventListener("click", openDevSheet);
+    $("#devCardBtn").addEventListener("click", openDevSettings);
     $("#presetToggle").addEventListener("click", function () {
       $("#presets").setAttribute("data-touched", "1");
       $("#presets").classList.toggle("collapsed");
@@ -4816,8 +5069,8 @@ window.dispatchEvent(new Event("oafb-ready"));
     if ($("#googleBtn")) $("#googleBtn").addEventListener("click", googleSignIn);
     if ($("#signOutBtn")) $("#signOutBtn").addEventListener("click", signOutNow);
     if ($("#suspSignOut")) $("#suspSignOut").addEventListener("click", signOutNow);
-    if ($("#usersBtn")) $("#usersBtn").addEventListener("click", openUsers);
-    if ($("#usersClose")) $("#usersClose").addEventListener("click", function () { switchTab("dev"); });
+    if ($("#usersBtn")) $("#usersBtn").addEventListener("click", function () { openDevSection("users"); });
+    if ($("#usersClose")) $("#usersClose").addEventListener("click", function () { openDevSection(""); });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && authUser && window.OAFB && window.OAFB.ok) {
         window.OAFB.heartbeat(authUser).catch(function () {});
@@ -5454,6 +5707,13 @@ window.dispatchEvent(new Event("oafb-ready"));
     switchTab("users");
     var box = $("#usersList");
     var tot = $("#usersTotal");
+    if (!box || !tot) return;
+    fillUsers(box, tot);
+  }
+
+  /* Renders the user list into whatever two nodes it is given, so the developer
+     area can show it inline and the users screen can show it full width. */
+  function fillUsers(box, tot) {
     if (!box || !tot) return;
     box.innerHTML = "";
     tot.textContent = t("users_loading");
