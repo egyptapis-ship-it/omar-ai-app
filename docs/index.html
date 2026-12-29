@@ -1295,6 +1295,35 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     return "";
   }
 
+  /* The free image service follows English descriptions and ignores Arabic
+     ones (it returns an unrelated picture), so an Arabic prompt is turned into
+     a short English prompt with one small model call when a key is available. */
+  function hasArabic(text) { return /[\u0600-\u06FF]/.test(String(text || "")); }
+  function englishImagePrompt(prompt, done) {
+    if (!hasArabic(prompt) || !hasKey()) { done(prompt); return; }
+    var body = {
+      model: settings.model,
+      messages: [
+        { role: "system", content: "Turn the user's image description into one short English image prompt. Output only the English prompt, no quotes, no explanation." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.2,
+      stream: false,
+      max_tokens: 512
+    };
+    fetch(endpoint(settings.baseUrl), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + String(settings.apiKey || "").trim() },
+      body: JSON.stringify(body)
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var ch = j && j.choices && j.choices[0];
+        var txt = String((ch && ch.message && ch.message.content) || "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+        done(txt.length > 2 && txt.length < 400 ? txt : prompt);
+      })
+      .catch(function () { done(prompt); });
+  }
+
   function drawImageInto(box, list, prompt, save) {
     var es = box.querySelector(".empty-state");
     if (es) es.remove();
@@ -1306,7 +1335,10 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
     box.appendChild(node);
     scrollBottom();
-    fetch(buildImageUrl(prompt), { mode: "cors", cache: "no-store" })
+    englishImagePrompt(prompt, function (english) { drawNow(english); });
+
+    function drawNow(english) {
+    fetch(buildImageUrl(english), { mode: "cors", cache: "no-store" })
       .then(function (res) {
         if (!res.ok) {
           var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
@@ -1347,6 +1379,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
         b.textContent = m.indexOf("RATE:") === 0 ? t("img_rate").replace("%s", m.slice(5)) : t("img_fail");
         scrollBottom();
       });
+    }
   }
 
   /* ---------------- developer login & developer chat ----------------
