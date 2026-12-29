@@ -666,6 +666,13 @@ html[data-theme="light"] .hist-tag { color: #a16207; border-color: rgba(161,98,7
 html[data-theme="light"] .hist-rename { background: #fff; }
 html[data-theme="light"] .off-chip { color: #a16207; background: #fffbeb; border-color: rgba(161,98,7,.32); }
 .speak-row { display: flex; justify-content: center; margin: 0 0 8px; }
+.c-conv { --ico: #22d3ee; --ring: rgba(34,211,238,.34); }
+html[data-theme="light"] .c-conv { --ico: #0e7490; --ring: rgba(14,116,144,.32); }
+.img-note { font-size: 11.5px; color: var(--mut); line-height: 1.6; margin-bottom: 8px; }
+.msg-actions.hidden { display: none; }
+.msg .bubble { cursor: pointer; }
+.ct-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ct-list .btn { justify-content: center; }
 .speak-stop {
   display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px;
   background: rgba(8,12,21,.94); border: 1px solid rgba(252,211,77,.52); color: #fcd34d;
@@ -751,12 +758,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
         <p class="hero-sub" id="heroSub"></p>
         <div class="chips" id="chips"></div>
       </div>
-      <button class="sum-btn hidden" id="sumBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.8l1.7 4.4 4.4 1.7-4.4 1.7L11 16l-1.7-4.4L4.9 9.9l4.4-1.7z"/><path d="M18.2 14.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span data-i18n="sum_btn"></span></button>
       <div class="off-chip hidden" id="offChip"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8.6 5.3A9.6 9.6 0 0 1 12 4.7c4.4 0 7.6 2.6 9 4.3"/><path d="M5.1 9.1A12.7 12.7 0 0 0 3 12"/><path d="M6.9 14.4a8.2 8.2 0 0 1 3.2-1.9"/><path d="M12 19.2h.01"/></svg><span data-i18n="offline_tag"></span></div>
-      <div class="chat-tools" id="chatTools">
-        <button class="tool-btn" id="csOpenBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.4 20.4"/></svg><span data-i18n="chat_search"></span></button>
-        <button class="tool-btn" id="pdfBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 3.4h7l5.2 5.2v12H6.4z"/><path d="M13.2 3.6v5.2h5.2"/><path d="M9.4 16.6h5.4"/><path d="M9.4 13.2h5.4"/></svg><span data-i18n="export_pdf"></span></button>
-      </div>
       <div class="conv-search hidden" id="convSearchBar">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;opacity:.7"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.4 20.4"/></svg>
         <input id="convSearchInput" type="search" autocomplete="off" spellcheck="false" />
@@ -871,6 +873,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
 
       <div class="card">
         <button class="set-item" id="voiceRowBtn" type="button"><span class="set-circle c-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.7h3.3L12 5.7v12.6L7.3 14.3H4z"/><path d="M15.4 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M18 6.8a7.3 7.3 0 0 1 0 10.4"/></svg></span><span data-i18n="voice_title"></span></button>
+        <button class="set-item" id="convToolsRow" type="button"><span class="set-circle c-conv" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.7a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.4-4.3A8.6 8.6 0 1 1 20.6 11.7Z"/><path d="M8.6 11.4h6.8"/><path d="M8.6 14.6h4.2"/></svg></span><span data-i18n="conv_tools_row"></span></button>
         <button class="set-item" id="histRowBtn" type="button"><span class="set-circle c-hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.7a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.4-4.3A8.6 8.6 0 1 1 20.6 11.7Z"/></svg></span><span data-i18n="hist_row"></span></button>
         <button class="set-item" id="delAccountBtn" type="button"><span class="set-circle c-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 7h14.8"/><path d="M9.6 7V5.5A1.5 1.5 0 0 1 11.1 4h1.8a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.9 7l.8 11.9A1.6 1.6 0 0 0 9.3 20.4h5.4a1.6 1.6 0 0 0 1.6-1.5L17.1 7"/><path d="M10.4 10.8v6"/><path d="M13.6 10.8v6"/></svg></span><span data-i18n="del_account"></span></button>
         <div class="row-body" id="delAccountBar"><span data-i18n="del_account_confirm"></span><span class="confirm" style="margin-top:8px"><button class="mini danger" id="delAccountYes" type="button" data-i18n="del_account_yes"></button><button class="mini" id="delAccountNo" type="button" data-i18n="cancel"></button></span></div>
@@ -1143,6 +1146,22 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       offline_tag: "بدون نت — المحادثات المحفوظة شغالة",
       offline_send: "مفيش نت دلوقتي فمش هقدر أرد. المحادثات المحفوظة شغالة عادي، وابعت تاني لما النت يرجع.",
       speak_stop: "إيقاف الصوت",
+      conv_tools_row: "أدوات المحادثة",
+      conv_tools_sub: "كل أدوات المحادثة هنا عشان الصفحة الرئيسية تفضل نضيفة.",
+      ct_search: "بحث في المحادثة",
+      ct_pdf: "تصدير PDF",
+      ct_md: "تصدير نص (Markdown)",
+      ct_sum: "تلخيص المحادثة",
+      ct_copy: "نسخ المحادثة كلها",
+      ct_share: "مشاركة آخر رد كصورة",
+      ct_actions: "أزرار تحت كل رد",
+      ct_shown: "ظاهرة",
+      ct_hidden: "مخفية",
+      ct_hint: "الأزرار مخفية عشان الصفحة تفضل نضيفة: دوس على أي رد تظهر أزراره (نسخ، ترجمة، صوت، حفظ، مشاركة، إعادة توليد).",
+      ct_empty: "المحادثة لسه فاضية.",
+      ct_copied: "اتنسخت ✓",
+      ct_none: "مفيش رد أعمل عليه ده لسه.",
+      img_edit_note: "محرك الرسم مش بيعدّل صورة موجودة، فرسمت من نفس الوصف القديم + التعديل بتاعك.",
       speak_unsupported: "المتصفح ده مش بيدعم القراءة بصوت.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
@@ -1292,6 +1311,22 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       offline_tag: "Offline — saved chats still work",
       offline_send: "No network right now, so I can't reply. Your saved chats still work. Send again when you're back online.",
       speak_stop: "Stop speaking",
+      conv_tools_row: "Conversation tools",
+      conv_tools_sub: "Every chat tool lives here so the main page stays clean.",
+      ct_search: "Search this chat",
+      ct_pdf: "Export PDF",
+      ct_md: "Export text (Markdown)",
+      ct_sum: "Summarise chat",
+      ct_copy: "Copy the whole chat",
+      ct_share: "Share the last reply as an image",
+      ct_actions: "Buttons under each reply",
+      ct_shown: "Shown",
+      ct_hidden: "Hidden",
+      ct_hint: "Buttons stay hidden so the page is clean: tap any reply to show its buttons (copy, translate, speak, save, share, regenerate).",
+      ct_empty: "This chat is still empty.",
+      ct_copied: "Copied ✓",
+      ct_none: "Nothing to use that on yet.",
+      img_edit_note: "The image engine cannot edit an existing picture, so this was drawn again from the old description plus your change.",
       speak_unsupported: "This browser can't read text aloud.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
@@ -1845,6 +1880,24 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     return wrap;
   }
 
+  var LS_ACTIONS = "omarai.actions.v1";
+  function actionsAlwaysOn() {
+    try { return localStorage.getItem(LS_ACTIONS) === "1"; } catch (e) { return false; }
+  }
+  function attachActions(node, bar) {
+    if (!node || !bar) return;
+    if (actionsAlwaysOn()) { bar.classList.remove("hidden"); return; }
+    bar.classList.add("hidden");
+    var bub = node.querySelector(".bubble");
+    if (!bub) return;
+    bub.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("a,button")) return;
+      var open = !bar.classList.contains("hidden");
+      $$("#messages .msg-actions").forEach(function (x) { if (x !== bar) x.classList.add("hidden"); });
+      bar.classList.toggle("hidden", open);
+    });
+  }
+
   function renderChat() {
     var box = $("#messages");
     if (!box) return;
@@ -1870,7 +1923,14 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     if (sum) box.appendChild(summaryCard(sum));
     chat.forEach(function (m, i) {
       var n = bubbleNode(m.role, m.text);
-      n.appendChild(actionsFor(m.text, i, m.role));
+      if (m.img) {
+        var bb = n.querySelector(".bubble");
+        bb.innerHTML = "";
+        bb.appendChild(imageBlock(m.img, m.text, m.imgPrompt));
+      }
+      var bar = actionsFor(m.text, i, m.role);
+      n.appendChild(bar);
+      attachActions(n, bar);
       box.appendChild(n);
     });
     summaryBtnState();
@@ -2020,7 +2080,11 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
 
   function exportConv(id) {
     var c = convs.filter(function (x) { return x.id === id; })[0];
-    if (!c) return;
+    if (!c && chat.length) {
+      var cur = currentConv();
+      c = { id: id || "tmp", title: cur ? cur.title : "", messages: chat, updated: Date.now() };
+    }
+    if (!c || !(c.messages || []).length) return;
     var who = { user: lang === "en" ? "Me" : "أنا", assistant: "Omar AI" };
     var lines = ["# " + (c.title || t("hist_untitled")), ""];
     lines.push("Omar AI — " + new Date(c.updated || Date.now()).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB"));
@@ -2082,7 +2146,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       acc = full || acc;
       b.style.whiteSpace = "";
       b.innerHTML = renderMd(acc);
-      node.appendChild(actionsFor(acc));
+      attachActions(node, actionsFor(acc));
       if (autoSpeak) speakText(acc);
       if (onDone) onDone(null, acc);
     }).catch(function (err) {
@@ -2120,6 +2184,13 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     var facts = devFactsReply(text);
     if (facts) { sayLocally($("#messages"), chat, text, saveChat); return; }
     if (navigator.onLine === false) { sayOffline(text); return; }
+    var editPrompt = imageEditPrompt(text);
+    if (editPrompt) {
+      $("#input").value = "";
+      autosize();
+      drawImageInto($("#messages"), chat, editPrompt, saveChat, { note: t("img_edit_note"), userText: text });
+      return;
+    }
     var wantImage = imagePromptFrom(text);
     if (wantImage) { $("#input").value = ""; autosize(); drawImageInto($("#messages"), chat, wantImage, saveChat); return; }
     if (!hasKey()) { switchTab("settings"); showStatus("wait", t("key_needed")); return; }
@@ -2404,11 +2475,63 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       .catch(function () { keylessTranslate(prompt, done); });
   }
 
-  function drawImageInto(box, list, prompt, save) {
+  function downloadUrl(url) {
+    fetch(url, { mode: "cors" }).then(function (r) { return r.blob(); }).then(function (blob) {
+      var obj = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = obj;
+      a.download = "omar-ai-" + Date.now() + ".jpg";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(obj); }, 20000);
+    }).catch(function () { window.open(url, "_blank", "noopener"); });
+  }
+
+  function imageBlock(url, alt, prompt) {
+    var frag = document.createDocumentFragment();
+    var im = document.createElement("img");
+    im.className = "gen";
+    im.alt = alt || prompt || "Omar AI";
+    im.src = url;
+    frag.appendChild(im);
+    var dl = document.createElement("button");
+    dl.className = "mini";
+    dl.type = "button";
+    dl.textContent = t("img_download");
+    dl.addEventListener("click", function () { downloadUrl(url); });
+    frag.appendChild(dl);
+    return frag;
+  }
+
+  function lastImagePrompt() {
+    for (var i = chat.length - 1; i >= 0; i--) {
+      if (chat[i] && chat[i].imgPrompt) return chat[i].imgPrompt;
+    }
+    return "";
+  }
+
+  /* "عدّل فيها" is a change to the picture already in the chat, not a new
+     request: it is drawn again from the old description plus the change, and
+     the earlier picture stays where it is. */
+  function imageEditPrompt(text) {
+    var prev = lastImagePrompt();
+    if (!prev) return "";
+    var s = String(text || "").trim();
+    if (!s || s.length > 220) return "";
+    var edit = /عدّل|عدل|خليها|خليه|غيّر|غير اللون|زود|شيل|امسح منها|اعملها|نفس الصورة|الصورة دي|فيها|أوضح|اوضح|كبر|صغر|لونها|خلفيتها|بدون/.test(s) ||
+      /\b(edit|change it|make it|add|remove|brighter|darker|bigger|smaller)\b/i.test(s);
+    if (!edit) return "";
+    return prev + " — " + s;
+  }
+
+  function drawImageInto(box, list, prompt, save, opts) {
+    opts = opts || {};
     var es = box.querySelector(".empty-state");
     if (es) es.remove();
-    box.appendChild(bubbleNode("user", "\ud83d\uddbc " + prompt));
-    list.push({ role: "user", text: prompt });
+    var said = opts.userText || prompt;
+    box.appendChild(bubbleNode("user", "\ud83d\uddbc " + said));
+    list.push({ role: "user", text: said });
     save();
     var node = bubbleNode("assistant", "");
     var b = node.querySelector(".bubble");
@@ -2426,6 +2549,12 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
         lastUrl = url;
         loadImage(url, 90000).then(function (im) {
           b.innerHTML = "";
+          if (opts.note) {
+            var nt = document.createElement("div");
+            nt.className = "img-note";
+            nt.textContent = opts.note;
+            b.appendChild(nt);
+          }
           im.className = "gen";
           im.alt = prompt;
           b.appendChild(im);
@@ -2433,20 +2562,9 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
           dl.className = "mini";
           dl.type = "button";
           dl.textContent = t("img_download");
-          dl.addEventListener("click", function () {
-            fetch(url, { mode: "cors" }).then(function (r) { return r.blob(); }).then(function (blob) {
-              var obj = URL.createObjectURL(blob);
-              var a = document.createElement("a");
-              a.href = obj;
-              a.download = "omar-ai-" + Date.now() + ".jpg";
-              document.body.appendChild(a);
-              a.click();
-              a.remove();
-              setTimeout(function () { URL.revokeObjectURL(obj); }, 20000);
-            }).catch(function () { window.open(url, "_blank", "noopener"); });
-          });
+          dl.addEventListener("click", function () { downloadUrl(url); });
           b.appendChild(dl);
-          list.push({ role: "assistant", text: t("img_ready") + " - " + prompt });
+          list.push({ role: "assistant", text: t("img_ready") + " - " + prompt, img: url, imgPrompt: prompt });
           save();
           scrollBottom();
         }).catch(function () {
@@ -2629,7 +2747,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
         acc = full || acc;
         b.style.whiteSpace = "";
         b.innerHTML = renderMd(acc);
-        node.appendChild(actionsFor(acc));
+        attachActions(node, actionsFor(acc));
         devChat.push({ role: "assistant", text: acc });
         saveDevChat();
       }).catch(function (err) {
@@ -2699,7 +2817,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     $("#setPanel").classList.remove("hidden");
   }
   function closePanel() {
-    if (panelHome) {
+    if (panelHome && panelHome.parent) {
       if (panelHome.next) panelHome.parent.insertBefore(panelHome.node, panelHome.next);
       else panelHome.parent.appendChild(panelHome.node);
       panelHome.node.classList.remove("show");
@@ -3292,16 +3410,18 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     b.classList.toggle("hidden", n < 4);
   }
 
-  function summarizeChat() {
+  function summarizeChat(btn) {
     if (busy) return;
     var list = chat.filter(function (m) { return m.role === "user" || m.role === "assistant"; });
     if (list.length < 4) return;
     if (!hasKey()) { switchTab("settings"); showStatus("wait", t("key_needed")); return; }
-    var btn = $("#sumBtn");
+    if (!btn) btn = $("#sumBtn");
     var label = btn ? btn.querySelector("span") : null;
+    var btnText = btn ? btn.textContent : "";
     var was = label ? label.textContent : "";
     if (btn) btn.classList.add("busy");
     if (label) label.textContent = t("sum_working");
+    else if (btn) btn.textContent = t("sum_working");
     var transcript = list.slice(-24).map(function (m) {
       return (m.role === "user" ? (lang === "ar" ? "أنا: " : "Me: ") : "Omar AI: ") + clip(m.text, 600);
     }).join("\n");
@@ -3321,12 +3441,17 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     }).catch(function (err) {
       var msg = friendlyError(err) || t("sum_fail");
       if (label) label.textContent = msg;
-      setTimeout(function () { if (label) label.textContent = was || t("sum_btn"); }, 3200);
+      else if (btn) btn.textContent = msg;
+      setTimeout(function () {
+        if (label) label.textContent = was || t("sum_btn");
+        else if (btn) btn.textContent = btnText || t("ct_sum");
+      }, 3200);
     }).then(function () {
       busy = false;
       setBusy(false);
       if (btn) btn.classList.remove("busy");
       if (label && label.textContent === t("sum_working")) label.textContent = t("sum_btn");
+      if (!label && btn) btn.textContent = btnText || t("ct_sum");
       summaryBtnState();
       renderChat();
     });
@@ -3525,7 +3650,8 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     });
     $("#favRowBtn").addEventListener("click", function () { renderFavs(); switchTab("favs"); });
     $("#favClose").addEventListener("click", function () { switchTab("settings"); });
-    $("#sumBtn").addEventListener("click", summarizeChat);
+    if ($("#sumBtn")) $("#sumBtn").addEventListener("click", function () { summarizeChat(); });
+    if ($("#convToolsRow")) $("#convToolsRow").addEventListener("click", convToolsPanel);
     $("#shareSave").addEventListener("click", saveShareImage);
     $("#shareSend").addEventListener("click", sendShareImage);
     $("#shareClose").addEventListener("click", function () { $("#shareSheet").classList.add("hidden"); });
@@ -3637,7 +3763,8 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     var bar = $("#convSearchBar");
     if (!bar) return;
     bar.classList.remove("hidden");
-    $("#csOpenBtn").classList.add("on");
+    var ob = $("#csOpenBtn");
+    if (ob) ob.classList.add("on");
     var inp = $("#convSearchInput");
     if (inp) { inp.focus(); if (inp.value && !csState.q) csState.q = inp.value; }
     renderChat();
@@ -3645,7 +3772,8 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
   function csClose() {
     var bar = $("#convSearchBar");
     if (bar) bar.classList.add("hidden");
-    $("#csOpenBtn").classList.remove("on");
+    var ob2 = $("#csOpenBtn");
+    if (ob2) ob2.classList.remove("on");
     var inp = $("#convSearchInput");
     if (inp) inp.value = "";
     csState = { q: "", idx: 0, hits: [] };
@@ -3817,6 +3945,106 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
   }
   window.addEventListener("online", refreshOffline);
   window.addEventListener("offline", refreshOffline);
+
+
+  /* ---------------- conversation tools (settings -> المحادثة) ---------------- */
+  function convTranscript() {
+    var who = { user: lang === "en" ? "Me" : "أنا", assistant: "Omar AI" };
+    return chat.map(function (m) { return (who[m.role] || m.role) + ": " + String(m.text || ""); }).join("\n\n");
+  }
+
+  function flashBtn(btn, txt, back) {
+    if (!btn) return;
+    btn.textContent = txt;
+    setTimeout(function () { btn.textContent = back; }, 1900);
+  }
+
+  function copyConversation(btn) {
+    if (!chat.length) { flashBtn(btn, t("ct_empty"), t("ct_copy")); return; }
+    copyText(convTranscript()).then(function () { flashBtn(btn, t("ct_copied"), t("ct_copy")); });
+  }
+
+  function shareLastReply() {
+    for (var i = chat.length - 1; i >= 0; i--) {
+      if (chat[i] && chat[i].role === "assistant" && !chat[i].img) { shareCard(chat[i].text); return; }
+    }
+  }
+
+  function convToolsPanel() {
+    var wrap = document.createElement("div");
+    var p = document.createElement("p");
+    p.className = "sub";
+    p.textContent = t("conv_tools_sub");
+    wrap.appendChild(p);
+    var list = document.createElement("div");
+    list.className = "ct-list";
+    var mk = function (label, fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn grow";
+      b.textContent = label;
+      b.addEventListener("click", function () { fn(b); });
+      list.appendChild(b);
+      return b;
+    };
+    mk(t("ct_search"), function () {
+      closePanel();
+      switchTab("chat");
+      setTimeout(csOpen, 80);
+    });
+    mk(t("ct_pdf"), function () { exportPDF(currentId); });
+    mk(t("ct_md"), function () { exportConv(currentId); });
+    mk(t("ct_sum"), function (b) { summarizeChat(b); });
+    mk(t("ct_copy"), function (b) { copyConversation(b); });
+    mk(t("ct_share"), function () {
+      if (!chat.length) return;
+      closePanel();
+      shareLastReply();
+    });
+    wrap.appendChild(list);
+
+    var row = document.createElement("div");
+    row.className = "set-row";
+    row.style.marginTop = "10px";
+    var lbl = document.createElement("span");
+    lbl.className = "set-label";
+    lbl.textContent = t("ct_actions");
+    var seg = document.createElement("span");
+    seg.className = "seg";
+    var off = document.createElement("button");
+    off.type = "button";
+    off.textContent = t("ct_hidden");
+    var on = document.createElement("button");
+    on.type = "button";
+    on.textContent = t("ct_shown");
+    var paint = function () {
+      var v = actionsAlwaysOn();
+      on.classList.toggle("on", v);
+      off.classList.toggle("on", !v);
+    };
+    off.addEventListener("click", function () {
+      try { localStorage.setItem(LS_ACTIONS, "0"); } catch (e) {}
+      paint();
+      renderChat();
+    });
+    on.addEventListener("click", function () {
+      try { localStorage.setItem(LS_ACTIONS, "1"); } catch (e) {}
+      paint();
+      renderChat();
+    });
+    seg.appendChild(off);
+    seg.appendChild(on);
+    row.appendChild(lbl);
+    row.appendChild(seg);
+    wrap.appendChild(row);
+
+    var hint = document.createElement("p");
+    hint.className = "note";
+    hint.textContent = t("ct_hint");
+    wrap.appendChild(hint);
+    paint();
+    openPanel(t("conv_tools_row"), wrap);
+  }
 
   /* ---------------- init ---------------- */
   loadSettings();
