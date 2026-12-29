@@ -1141,7 +1141,9 @@ async function touchLogin(user) {
     lastLoginAt: serverTimestamp(),
     lastSeenAt: serverTimestamp(),
     online: true,
-    suspended: old && old.suspended === true
+    /* An explicit boolean, never null: the rules compare this on create, and
+       `old && ...` is null for a brand-new user. */
+    suspended: (old && old.suspended === true) ? true : false
   }, { merge: true });
   await updateDoc(ref, { loginCount: increment(1) });
   await addDoc(collection(db, "sessions"), {

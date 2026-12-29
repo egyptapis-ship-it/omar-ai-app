@@ -2,9 +2,8 @@ rules_version = '2';
 
 // Omar AI - Firestore security rules.
 //
-// WHERE THE ADMIN EMAIL GOES: replace ADMIN_EMAIL_HERE below with the developer's
-// own Google account email, exactly as he signs in with it (lowercase is safest).
-// It is used once, inside isAdmin(), and nothing else in this file changes.
+// The admin is this verified email, and it is the only place it appears.
+// This is the version published in the project.
 // Publish in: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
 //
 // What these rules enforce:
@@ -23,7 +22,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == "ADMIN_EMAIL_HERE";
+        && request.auth.token.email == "egyptapis@gmail.com";
     }
 
     function myDoc() {
@@ -43,7 +42,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.uid == uid
-        && request.resource.data.suspended == false
+        && request.resource.data.suspended != true
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasOnly([
              "uid", "name", "email", "photo", "createdAt", "lastLoginAt",
