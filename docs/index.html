@@ -395,6 +395,27 @@ body[data-tab="settings"] #chatScrim {
   text-shadow: 0 1px 2px rgba(0,0,0,.92), 0 0 8px rgba(0,0,0,.85), 0 0 18px rgba(0,0,0,.7);
 }
 .app { position: relative; z-index: 1; }
+/* ---------- suggestion chips, edit bar, chat search ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; padding: 0 4px; }
+.chip {
+  background: rgba(23,33,53,.72); border: 1px solid var(--line-2); color: var(--txt);
+  border-radius: 999px; padding: 8px 13px; font-size: 12.5px; line-height: 1.35;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: transform .12s ease, border-color .15s ease;
+}
+.chip:active { transform: scale(.97); border-color: rgba(34,211,238,.5); }
+.edit-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 760px; margin: 0 auto 6px; padding: 7px 12px; border-radius: 11px;
+  background: rgba(34,211,238,.10); border: 1px solid rgba(34,211,238,.35);
+  color: var(--a2); font-size: 12.5px;
+}
+.edit-bar.hidden { display: none; }
+.search-wrap { margin-top: 10px; }
+#histSearch { width: 100%; }
+.hist-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.hist-snip { font-size: 11.5px; color: var(--a2); opacity: .85; }
+
 /* ---------- opening screen ---------- */
 #splash {
   position: fixed; inset: 0; z-index: 90; background: #080c15;
@@ -506,6 +527,7 @@ textarea#input::placeholder { color: #6b7890; }
         </div>
         <p class="hero-title">Omar AI</p>
         <p class="hero-sub" id="heroSub"></p>
+        <div class="chips" id="chips"></div>
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
     </section>
@@ -515,6 +537,7 @@ textarea#input::placeholder { color: #6b7890; }
       <div class="card">
         <h2 data-i18n="hist_title"></h2>
         <p class="sub" data-i18n="hist_sub"></p>
+        <div class="search-wrap"><input id="histSearch" class="in" type="search" autocomplete="off" spellcheck="false" /></div>
         <div id="histList" class="hist-list"></div>
         <div class="btns" style="margin-top:12px">
           <button class="btn grow" id="newChatBtn" type="button" data-i18n="new_chat"></button>
@@ -606,6 +629,10 @@ textarea#input::placeholder { color: #6b7890; }
   </main>
 
   <footer class="composer" id="composer">
+    <div class="edit-bar hidden" id="editBar">
+      <span data-i18n="edit_bar"></span>
+      <button class="mini" id="editCancel" type="button" data-i18n="edit_cancel"></button>
+    </div>
     <div class="row">
       <textarea id="input" rows="1" placeholder=""></textarea>
       <button id="micBtn" class="send ghost" type="button" aria-label="Voice input"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/></svg></button>
@@ -746,6 +773,13 @@ textarea#input::placeholder { color: #6b7890; }
       hist_sub: "كل محادثة بتتحفظ على الجهاز. افتح أي واحدة أو امسحها.",
       hist_empty: "مفيش محادثات محفوظة بعد.",
       hist_untitled: "محادثة",
+      hist_search: "ابحث في المحادثات…",
+      hist_search_empty: "مفيش نتائج مطابقة.",
+      hist_export: "تصدير المحادثة",
+      regen: "إعادة توليد",
+      edit_msg: "تعديل الرسالة",
+      edit_bar: "بتعدّل رسالتك",
+      edit_cancel: "إلغاء التعديل",
       hist_back: "رجوع",
       hist_open: "المحادثات",
       new_chat: "محادثة جديدة",
@@ -846,6 +880,13 @@ textarea#input::placeholder { color: #6b7890; }
       hist_sub: "Every chat is saved on this device. Open one or delete it.",
       hist_empty: "No saved chats yet.",
       hist_untitled: "Chat",
+      hist_search: "Search chats…",
+      hist_search_empty: "No matching results.",
+      hist_export: "Export chat",
+      regen: "Regenerate",
+      edit_msg: "Edit message",
+      edit_bar: "Editing your message",
+      edit_cancel: "Cancel edit",
       hist_back: "Back",
       hist_open: "Chats",
       new_chat: "New chat",
@@ -1167,6 +1208,9 @@ textarea#input::placeholder { color: #6b7890; }
     $("#devPass").placeholder = t("dev_pass_ph");
     refreshDevUi();
     renderDevChat();
+    renderChips();
+    var hs = $("#histSearch");
+    if (hs) hs.placeholder = t("hist_search");
     renderHist();
 
     $("#setSub").textContent = t("set_sub");
@@ -1262,10 +1306,28 @@ textarea#input::placeholder { color: #6b7890; }
     renderHist();
     renderChat();
   }
+  function histQuery() {
+    var el = $("#histSearch");
+    return el ? String(el.value || "").trim().toLowerCase() : "";
+  }
+  function convHit(c, q) {
+    if (String(c.title || "").toLowerCase().indexOf(q) >= 0) return true;
+    return (c.messages || []).some(function (m) { return String(m.text || "").toLowerCase().indexOf(q) >= 0; });
+  }
+  function convSnippet(c, q) {
+    var hit = (c.messages || []).filter(function (m) { return String(m.text || "").toLowerCase().indexOf(q) >= 0; })[0];
+    if (!hit) return "";
+    var txt = String(hit.text);
+    var at = txt.toLowerCase().indexOf(q);
+    var start = Math.max(0, at - 22);
+    return (start > 0 ? "… " : "") + txt.slice(start, start + 84).replace(/\s+/g, " ").trim() + " …";
+  }
+
   function renderHist() {
     var box = $("#histList");
     if (!box) return;
     box.innerHTML = "";
+    var q = histQuery();
     if (!convs.length) {
       var p = document.createElement("p");
       p.className = "note";
@@ -1273,7 +1335,17 @@ textarea#input::placeholder { color: #6b7890; }
       box.appendChild(p);
       return;
     }
-    convs.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).forEach(function (c) {
+    var shown = convs.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).filter(function (c) {
+      return !q || convHit(c, q);
+    });
+    if (!shown.length) {
+      var np = document.createElement("p");
+      np.className = "note";
+      np.textContent = t("hist_search_empty");
+      box.appendChild(np);
+      return;
+    }
+    shown.forEach(function (c) {
       var row = document.createElement("div");
       row.className = "hist-row" + (c.id === currentId ? " on" : "");
       var open = document.createElement("button");
@@ -1285,8 +1357,27 @@ textarea#input::placeholder { color: #6b7890; }
       sub.textContent = c.updated ? new Date(c.updated).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB") : "";
       open.appendChild(tt);
       open.appendChild(sub);
+      if (q) {
+        var snip = convSnippet(c, q);
+        if (snip) {
+          var sp2 = document.createElement("span");
+          sp2.className = "hist-snip";
+          sp2.textContent = snip;
+          open.appendChild(sp2);
+        }
+      }
       open.addEventListener("click", function () { openConv(c.id); });
       row.appendChild(open);
+      var tools = document.createElement("div");
+      tools.className = "hist-tools";
+      var ex = document.createElement("button");
+      ex.type = "button";
+      ex.className = "mini";
+      ex.title = t("hist_export");
+      ex.setAttribute("aria-label", t("hist_export"));
+      ex.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19.5h14"/></svg>';
+      ex.addEventListener("click", function (ev) { ev.stopPropagation(); exportConv(c.id); });
+      tools.appendChild(ex);
       var del = document.createElement("button");
       del.type = "button";
       del.className = "mini danger";
@@ -1306,8 +1397,9 @@ textarea#input::placeholder { color: #6b7890; }
       del.addEventListener("click", function () { del.classList.add("hidden"); confirm.classList.remove("hidden"); });
       no.addEventListener("click", function () { confirm.classList.add("hidden"); del.classList.remove("hidden"); });
       yes.addEventListener("click", function () { deleteConv(c.id); });
-      row.appendChild(del);
-      row.appendChild(confirm);
+      tools.appendChild(del);
+      tools.appendChild(confirm);
+      row.appendChild(tools);
       box.appendChild(row);
     });
   }
@@ -1357,16 +1449,30 @@ textarea#input::placeholder { color: #6b7890; }
       box.appendChild(hint);
       return;
     }
-    chat.forEach(function (m) {
+    chat.forEach(function (m, i) {
       var n = bubbleNode(m.role, m.text);
-      if (m.role === "assistant") n.appendChild(actionsFor(m.text));
+      n.appendChild(actionsFor(m.text, i, m.role));
       box.appendChild(n);
     });
   }
 
-  function actionsFor(text) {
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.5 2.5 0 00-3.5-3.5L4.5 16.5 4 20z"/></svg>';
+  var ICON_REGEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 5.5V12h-6.2"/></svg>';
+
+  function actionsFor(text, index, role) {
     var bar = document.createElement("div");
     bar.className = "msg-actions";
+    if (role === "user") {
+      var ed = document.createElement("button");
+      ed.className = "mini";
+      ed.type = "button";
+      ed.innerHTML = ICON_EDIT;
+      ed.title = t("edit_msg");
+      ed.setAttribute("aria-label", t("edit_msg"));
+      ed.addEventListener("click", function () { startEdit(index); });
+      bar.appendChild(ed);
+      return bar;
+    }
     var cp = document.createElement("button");
     cp.className = "mini";
     cp.type = "button";
@@ -1382,7 +1488,113 @@ textarea#input::placeholder { color: #6b7890; }
     sp.setAttribute("aria-label", "Speak");
     sp.addEventListener("click", function () { speakText(text); });
     bar.appendChild(sp);
+    var canned = text === t("dev_answer") || String(text).indexOf(t("img_ready")) === 0;
+    if (!canned) {
+      var rg = document.createElement("button");
+      rg.className = "mini";
+      rg.type = "button";
+      rg.innerHTML = ICON_REGEN + "<span>" + t("regen") + "</span>";
+      rg.title = t("regen");
+      rg.addEventListener("click", function () { regenerateAt(index); });
+      bar.appendChild(rg);
+    }
     return bar;
+  }
+
+  /* ---------------- regenerate, edit, suggestions, export ---------------- */
+  function runReply() {
+    var node = bubbleNode("assistant", "");
+    $("#messages").appendChild(node);
+    scrollBottom();
+    var msgs = [{ role: "system", content: sysPrompt() }];
+    chat.slice(-16).forEach(function (m) { msgs.push({ role: m.role, content: m.text }); });
+    streamInto(node, msgs, function (err, out) {
+      if (!err && out) { chat.push({ role: "assistant", text: out }); saveChat(); renderChat(); scrollBottom(); }
+      if (err) node.classList.add("err");
+    });
+  }
+
+  function regenerateAt(index) {
+    if (busy || index === null || index === undefined) return;
+    var m = chat[index];
+    if (!m || m.role !== "assistant") return;
+    chat = chat.slice(0, index);
+    saveChat();
+    renderChat();
+    runReply();
+  }
+
+  var editAt = null;
+  function startEdit(index) {
+    if (busy || index === null || index === undefined) return;
+    var m = chat[index];
+    if (!m || m.role !== "user") return;
+    editAt = index;
+    switchTab("chat");
+    var inp = $("#input");
+    inp.value = m.text;
+    autosize();
+    inp.focus();
+    $("#editBar").classList.remove("hidden");
+    scrollBottom();
+  }
+  function cancelEdit() {
+    editAt = null;
+    var bar = $("#editBar");
+    if (bar) bar.classList.add("hidden");
+    var inp = $("#input");
+    if (inp) { inp.value = ""; autosize(); }
+  }
+
+  var CHIPS = {
+    ar: [
+      "اعمللي صورة لبحر هادي وقت الغروب",
+      "اشرحلي الذكاء الاصطناعي ببساطة",
+      "اكتبلي رسالة اعتذار رسمية",
+      "لخّصلي نص طويل"
+    ],
+    en: [
+      "Draw me a calm beach at sunset",
+      "Explain artificial intelligence simply",
+      "Write a formal apology message",
+      "Summarize a long text for me"
+    ]
+  };
+  function renderChips() {
+    var box = $("#chips");
+    if (!box) return;
+    box.innerHTML = "";
+    (CHIPS[lang === "en" ? "en" : "ar"] || []).forEach(function (txt) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = txt;
+      b.addEventListener("click", function () { ask(txt); });
+      box.appendChild(b);
+    });
+  }
+
+  function exportConv(id) {
+    var c = convs.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var who = { user: lang === "en" ? "Me" : "أنا", assistant: "Omar AI" };
+    var lines = ["# " + (c.title || t("hist_untitled")), ""];
+    lines.push("Omar AI — " + new Date(c.updated || Date.now()).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB"));
+    lines.push("");
+    (c.messages || []).forEach(function (m) {
+      lines.push("**" + (who[m.role] || m.role) + ":** " + String(m.text || "").replace(/\n/g, "\n  "));
+      lines.push("");
+    });
+    var blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var name = String(c.title || "omar-ai").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "omar-ai";
+    a.href = url;
+    a.download = name + ".md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
   }
 
   function copyText(txt) {
@@ -1446,6 +1658,14 @@ textarea#input::placeholder { color: #6b7890; }
       try { localStorage.setItem(LS_AUTO_SPEAK, "1"); } catch (e) {}
       text = text.replace(/قولها لي بصوت|بصوت|speak it/gi, "").trim() || text;
     }
+    if (editAt !== null && editAt !== undefined) {
+      chat = chat.slice(0, editAt);
+      editAt = null;
+      var eb = $("#editBar");
+      if (eb) eb.classList.add("hidden");
+      saveChat();
+      renderChat();
+    }
     var facts = devFactsReply(text);
     if (facts) { sayLocally($("#messages"), chat, text, saveChat); return; }
     var wantImage = imagePromptFrom(text);
@@ -1459,18 +1679,7 @@ textarea#input::placeholder { color: #6b7890; }
     $("#messages").appendChild(un);
     chat.push({ role: "user", text: text });
     saveChat();
-    var node = bubbleNode("assistant", "");
-    node.querySelector(".bubble").textContent = "";
-    $("#messages").appendChild(node);
-    scrollBottom();
-
-    var msgs = [{ role: "system", content: sysPrompt() }];
-    chat.slice(-16).forEach(function (m) { msgs.push({ role: m.role, content: m.text }); });
-
-    streamInto(node, msgs, function (err, out) {
-      if (!err && out) { chat.push({ role: "assistant", text: out }); saveChat(); }
-      if (err) { node.classList.add("err"); }
-    });
+    runReply();
   }
   /* Questions about who made the app are answered from the app itself, so the
      answer is the same facts on every provider instead of whatever a model
@@ -2291,6 +2500,10 @@ textarea#input::placeholder { color: #6b7890; }
       b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
     });
     $("#gearBtn").addEventListener("click", function () { switchTab("settings"); });
+    var ec = $("#editCancel");
+    if (ec) ec.addEventListener("click", cancelEdit);
+    var hs2 = $("#histSearch");
+    if (hs2) hs2.addEventListener("input", function () { renderHist(); });
     $("#langBtn").addEventListener("click", function () {
       lang = lang === "ar" ? "en" : "ar";
       applyLang();
@@ -2351,6 +2564,13 @@ textarea#input::placeholder { color: #6b7890; }
     });
     $("#testBtn").addEventListener("click", testConnection);
     $("#saveBtn").addEventListener("click", saveForm);
+  }
+
+  /* ---------------- installable app ---------------- */
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
   }
 
   /* ---------------- init ---------------- */
