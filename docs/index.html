@@ -1401,28 +1401,23 @@ textarea#input:focus { border: none; box-shadow: none; }
 
   /* Image requests typed in a chat are drawn by the image generator instead of
      being sent to the chat model, which would just refuse. */
-  var IMG_TRIGGERS = [
-    "ارسملي", "ارسم لي", "ارسم", "اعمللي صورة", "اعمل لي صورة", "اعمل صورة", "صور لي", "صورة لي",
-    "ولّد صورة", "ولد صورة", "توليد صورة", "رسمة", "عايز صورة", "عاوز صورة",
-    "draw me", "draw a", "draw an", "draw", "generate an image", "generate a picture", "create an image",
-    "make an image", "make a picture", "image of", "picture of", "paint me"
-  ];
+  /* Any wording that asks for a picture is treated as an image request, in
+     Arabic or English, and never sent to the chat model. */
   function imagePromptFrom(text) {
     var s = String(text || "").trim();
+    if (!s) return "";
     var low = s.toLowerCase();
-    for (var i = 0; i < IMG_TRIGGERS.length; i++) {
-      var k = IMG_TRIGGERS[i];
-      var at = low.indexOf(k);
-      if (at < 0) continue;
-      var rest = s.slice(at + k.length).replace(/^[:\s،,.\-]+/, "").trim();
-      return rest || s;
-    }
+    var wantsPicture = /صورة|صوره|رسمة|رسمه|رسمه|تصميم/.test(s) || /\b(image|picture|photo|drawing|illustration)\b/.test(low);
+    var asksToMake = /ارسم|ارسمل|اعمل|أعمل|اعملي|أعملي|ولّد|ولد|صور\s?لي|عايز|عاوز|عايزة|خليك|حط/.test(s) ||
+      /\b(draw|generate|create|make|paint|render|show me)\b/.test(low);
+    if (wantsPicture && asksToMake) return s;
+    if (/ارسم|ارسمل/.test(s) || /^\s*draw/i.test(s)) return s;
     return "";
   }
 
   /* The free image service follows English descriptions and ignores Arabic
-     ones (it returns an unrelated picture), so an Arabic prompt is turned into
-     a short English prompt with one small model call when a key is available. */
+     ones, so an Arabic prompt is turned into a short English prompt with one
+     small model call when a key is available. */
   function hasArabic(text) { return /[\u0600-\u06FF]/.test(String(text || "")); }
   function englishImagePrompt(prompt, done) {
     if (!hasArabic(prompt) || !hasKey()) { done(prompt); return; }
