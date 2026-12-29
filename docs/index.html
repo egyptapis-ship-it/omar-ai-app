@@ -681,6 +681,40 @@ html[data-theme="light"] #setPanelBody .sub, html[data-theme="light"] #setPanelB
   font-size: 12.5px; font-weight: 700; box-shadow: 0 10px 24px rgba(4,8,18,.45);
 }
 html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-color: rgba(161,98,7,.45); box-shadow: 0 10px 24px rgba(15,23,42,.16); }
+/* ---------- sign-in gate, suspension gate, users panel ---------- */
+.gate { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 22px; background: radial-gradient(120% 90% at 50% 0%, #131a2e 0%, #070b14 62%); }
+html[data-theme="light"] .gate { background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #eef2fa 65%); }
+.gate-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.gate-card h2 { font-size: 19px; margin: 2px 0 0; }
+.gate-card .sub { font-size: 13px; color: var(--mut); line-height: 1.65; margin: 0; }
+.gate-mark { width: 74px; height: 74px; border-radius: 24px; display: grid; place-items: center; background: linear-gradient(140deg, rgba(139,92,246,.26), rgba(34,211,238,.16)); border: 1px solid var(--line-2); box-shadow: 0 0 30px rgba(139,92,246,.28), inset 0 1px 0 rgba(255,255,255,.07); }
+.gate-mark.warn { color: #fcd34d; border-color: rgba(252,211,77,.45); background: rgba(252,211,77,.10); box-shadow: none; }
+.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 360px; box-sizing: border-box; padding: 13px 16px; margin-top: 8px; border-radius: 14px; background: #ffffff; color: #1f2430; font-size: 14.5px; font-weight: 700; border: 1px solid rgba(15,23,42,.12); box-shadow: 0 8px 22px rgba(4,8,18,.28); }
+.gbtn:active { transform: scale(.99); }
+.gbtn.wa { background: rgba(34,211,238,.10); color: #cffafe; border-color: rgba(34,211,238,.34); box-shadow: none; font-weight: 700; }
+html[data-theme="light"] .gbtn.wa { background: #f0fbff; color: #0e7490; }
+.gate .note { font-size: 11.5px; color: var(--mut); margin: 4px 0 0; }
+.susp-text { font-size: 14px; line-height: 1.85; color: var(--txt); margin: 2px 0 4px; }
+.gate .status { min-height: 0; }
+.gate .status:empty { display: none; }
+body.gated { overflow: hidden; }
+body.gated .app { filter: blur(1px); pointer-events: none; }
+.users-total { margin: 6px 0 2px; font-size: 13px; font-weight: 700; color: var(--a2); }
+.u-row { display: flex; flex-direction: column; gap: 6px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.u-row.off { border-color: rgba(252,211,77,.45); background: rgba(252,211,77,.07); }
+.u-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.u-name { font-size: 14px; font-weight: 700; }
+.u-mail { font-size: 11.5px; color: var(--mut); direction: ltr; word-break: break-all; }
+.u-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--mut); }
+.u-meta b { color: var(--txt); font-weight: 600; }
+.u-badge { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; border: 1px solid rgba(15,157,107,.45); color: #6ee7b7; background: rgba(15,157,107,.12); }
+.u-badge.off { color: var(--mut); border-color: var(--line-2); background: transparent; }
+.u-badge.susp { color: #fcd34d; border-color: rgba(252,211,77,.45); background: rgba(252,211,77,.12); }
+.u-row .mini { align-self: flex-start; }
+html[data-theme="light"] .u-row { background: #fff; }
+html[data-theme="light"] .u-badge { color: #047857; }
+html[data-theme="light"] .u-badge.susp { color: #a16207; }
+
 /* ---------- print sheet: the PDF export ---------- */
 #printDoc { display: none; }
 @media print {
@@ -800,11 +834,24 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       </div>
     </section>
 
+    <section id="screen-users" class="screen" role="tabpanel">
+      <div class="card">
+        <h2 data-i18n="users_title"></h2>
+        <p class="sub" id="usersSub"></p>
+        <div class="users-total" id="usersTotal"></div>
+        <div id="usersList" class="hist-list"></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn grow" id="usersClose" type="button" data-i18n="hist_back"></button>
+        </div>
+      </div>
+    </section>
+
     <section id="screen-dev" class="screen dev" role="tabpanel">
       <div class="dev-banner">
         <b data-i18n="dev_banner"></b>
         <span data-i18n="dev_banner_sub"></span>
         <button class="mini" id="devExitBtn" type="button" data-i18n="dev_exit" style="align-self:flex-start;margin-top:6px"></button>
+        <button class="mini" id="usersBtn" type="button" data-i18n="users_row" style="align-self:flex-start;margin-top:6px"></button>
       </div>
       <div class="messages" id="devMessages" aria-live="polite"></div>
     </section>
@@ -900,6 +947,13 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
           <span class="ac-txt" id="apkContactTxt"></span>
         </a>
       </div>
+      <div class="card" id="acctCard">
+        <div class="set-row">
+          <span class="set-circle c-google" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v16.8"/><path d="M3.9 9.2h16.2"/><path d="M3.9 14.8h16.2"/></svg></span>
+          <span class="set-label" id="acctEmail"></span>
+          <button class="mini" id="signOutBtn" type="button" data-i18n="sign_out"></button>
+        </div>
+      </div>
       <button class="lang-link" id="langBtn" type="button"></button>
 
     </section>
@@ -952,6 +1006,43 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     <a href="tel:01070111316" dir="ltr">01070111316</a>
   </footer>
 </div>
+<div id="authGate" class="gate hidden">
+  <div class="gate-card">
+    <div class="gate-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="url(#gm1)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <defs><linearGradient id="gm1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+        <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>
+        <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>
+        <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>
+        <path d="M12 18v3"/>
+      </svg>
+    </div>
+    <h2 data-i18n="auth_title"></h2>
+    <p class="sub" data-i18n="auth_sub"></p>
+    <button class="gbtn" id="googleBtn" type="button">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.06-1.4-.18-2.05H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.75 3-4.3 3-7.35z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.6-2.44l-3.2-2.5c-.9.6-2.05.95-3.4.95-2.6 0-4.8-1.75-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z"/><path fill="#EA4335" d="M12 5.98c1.47 0 2.8.5 3.84 1.5l2.84-2.84A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.73 9.4 5.98 12 5.98z"/></svg>
+      <span data-i18n="auth_btn"></span>
+    </button>
+    <div class="status" id="authStatus"></div>
+    <p class="note" data-i18n="auth_note"></p>
+  </div>
+</div>
+
+<div id="suspScreen" class="gate hidden">
+  <div class="gate-card">
+    <div class="gate-mark warn" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.2"/><path d="M12 16.4h.01"/></svg>
+    </div>
+    <h2 data-i18n="susp_title"></h2>
+    <p class="susp-text" data-i18n="susp_text"></p>
+    <a class="gbtn wa" id="suspWa" href="https://wa.me/201070111316" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.7a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.4-4.3A8.6 8.6 0 1 1 20.6 11.7Z"/></svg>
+      <span>01070111316</span>
+    </a>
+    <button class="mini" id="suspSignOut" type="button" data-i18n="sign_out"></button>
+  </div>
+</div>
+
 <div id="voiceSheet" class="sheet hidden">
   <div class="sheet-card">
     <h3 data-i18n="voice_title"></h3>
@@ -995,6 +1086,102 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     <p class="note" data-i18n="dev_note"></p>
   </div>
 </div>
+<script type="module">
+/* Omar AI - Google sign-in and the user registry, on Firebase.
+   The config values below are public identifiers, not secrets: the project is
+   protected by Firestore rules, not by hiding them. */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithRedirect, signInWithPopup,
+  getRedirectResult, signOut, GoogleAuthProvider
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc,
+  serverTimestamp, increment, getDocs, query, orderBy
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBzZ_1hVq_anIN0ZuQwc3MOwPqZRT16P9k",
+  authDomain: "omar-ai-6285e.firebaseapp.com",
+  projectId: "omar-ai-6285e",
+  storageBucket: "omar-ai-6285e.firebasestorage.app",
+  messagingSenderId: "749759004819",
+  appId: "1:749759004819:web:e2c2a85b2bf5298d8ecd66"
+};
+
+let app = null, auth = null, db = null, started = false;
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  started = true;
+} catch (e) {
+  console.warn("Firebase init failed", e);
+}
+
+const isPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+async function touchLogin(user) {
+  const ref = doc(db, "users", user.uid);
+  let old = null;
+  try { const snap = await getDoc(ref); old = snap.exists() ? snap.data() : null; } catch (e) {}
+  const keepCreated = old && old.createdAt ? old.createdAt : serverTimestamp();
+  await setDoc(ref, {
+    uid: user.uid,
+    name: user.displayName || "",
+    email: user.email || "",
+    photo: user.photoURL || "",
+    createdAt: keepCreated,
+    lastLoginAt: serverTimestamp(),
+    lastSeenAt: serverTimestamp(),
+    online: true,
+    suspended: old && old.suspended === true
+  }, { merge: true });
+  await updateDoc(ref, { loginCount: increment(1) });
+  await addDoc(collection(db, "sessions"), {
+    uid: user.uid,
+    loginAt: serverTimestamp(),
+    userAgent: navigator.userAgent
+  });
+}
+
+async function touchLogout(user) {
+  if (!user) return;
+  await updateDoc(doc(db, "users", user.uid), { lastLogoutAt: serverTimestamp(), online: false });
+}
+
+async function heartbeat(user) {
+  if (!user) return;
+  await updateDoc(doc(db, "users", user.uid), { lastSeenAt: serverTimestamp(), online: true });
+}
+
+window.OAFB = {
+  ok: started,
+  projectId: firebaseConfig.projectId,
+  onAuth(cb) { if (!started) return () => {}; return onAuthStateChanged(auth, cb); },
+  redirectResult() { return started ? getRedirectResult(auth).catch(() => null) : Promise.resolve(null); },
+  signIn() {
+    if (!started) return Promise.reject(new Error("firebase-not-ready"));
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return isPhone() ? signInWithRedirect(auth, provider) : signInWithPopup(auth, provider);
+  },
+  signOutUser() { return started ? signOut(auth) : Promise.resolve(); },
+  touchLogin, touchLogout, heartbeat,
+  async readUser(uid) {
+    const snap = await getDoc(doc(db, "users", uid));
+    return snap.exists() ? snap.data() : null;
+  },
+  async listUsers() {
+    const snap = await getDocs(query(collection(db, "users"), orderBy("lastLoginAt", "desc")));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  },
+  async setSuspended(uid, flag) {
+    await updateDoc(doc(db, "users", uid), { suspended: !!flag, suspendedAt: serverTimestamp() });
+  }
+};
+window.dispatchEvent(new Event("oafb-ready"));
+</script>
 <script>
 /* Omar AI - web app. Developer & app owner: Omar Mosaad - 01070111316 */
 (function () {
@@ -1164,6 +1351,32 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       ct_copied: "اتنسخت ✓",
       ct_none: "مفيش رد أعمل عليه ده لسه.",
       img_edit_note: "محرك الرسم مش بيعدّل صورة موجودة، فرسمت من نفس الوصف القديم + التعديل بتاعك.",
+      sign_out: "خروج",
+      auth_title: "سجّل دخولك الأول",
+      auth_sub: "عشان تكمل في Omar AI، سجّل دخولك بحساب جوجل.",
+      auth_btn: "الدخول بحساب جوجل",
+      auth_note: "بنسجّل اسمك وإيميلك ووقت دخولك بس، مفيش حاجة تانية.",
+      auth_offline: "محتاج نت عشان تسجّل الدخول أول مرة.",
+      auth_fail: "تسجيل الدخول ما كملش. جرّب تاني.",
+      susp_title: "الحساب موقوف",
+      susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
+      users_row: "معرفة المستخدمين",
+      users_title: "المستخدمين",
+      users_sub: "كل اللي دخلوا التطبيق بحساب جوجل.",
+      users_total: "إجمالي المستخدمين:",
+      users_loading: "بجيب القائمة…",
+      users_empty: "مفيش مستخدمين لسه.",
+      users_rules: "مقدرتش أقرأ القائمة: قواعد Firestore لسه مش منشورة.",
+      users_first: "أول دخول",
+      users_last: "آخر دخول",
+      users_logout: "آخر خروج",
+      users_logins: "مرات الدخول",
+      users_online: "متصل",
+      users_offline: "غير متصل",
+      users_suspend: "إيقاف حساب المستخدم",
+      users_unsuspend: "إلغاء إيقاف الحساب",
+      users_susp_tag: "موقوف",
+      acct_row: "الحساب",
       speak_unsupported: "المتصفح ده مش بيدعم القراءة بصوت.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
@@ -1329,6 +1542,32 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
       ct_copied: "Copied ✓",
       ct_none: "Nothing to use that on yet.",
       img_edit_note: "The image engine cannot edit an existing picture, so this was drawn again from the old description plus your change.",
+      sign_out: "Sign out",
+      auth_title: "Sign in first",
+      auth_sub: "Sign in with Google to continue to Omar AI.",
+      auth_btn: "Continue with Google",
+      auth_note: "We store your name, email and sign-in times only.",
+      auth_offline: "You need a connection to sign in the first time.",
+      auth_fail: "Sign-in didn't complete. Try again.",
+      susp_title: "Account suspended",
+      susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
+      users_row: "Users",
+      users_title: "Users",
+      users_sub: "Everyone who signed in to the app with Google.",
+      users_total: "Total users:",
+      users_loading: "Loading…",
+      users_empty: "No users yet.",
+      users_rules: "Couldn't read the list: the Firestore rules are not published yet.",
+      users_first: "First login",
+      users_last: "Last login",
+      users_logout: "Last logout",
+      users_logins: "Sign-ins",
+      users_online: "Online",
+      users_offline: "Offline",
+      users_suspend: "Suspend user",
+      users_unsuspend: "Cancel suspension",
+      users_susp_tag: "Suspended",
+      acct_row: "Account",
       speak_unsupported: "This browser can't read text aloud.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
@@ -1624,6 +1863,8 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     if (hs) hs.placeholder = t("hist_search");
     var csi2 = $("#convSearchInput");
     if (csi2) csi2.placeholder = t("chat_search_ph");
+    var us = $("#usersSub");
+    if (us) us.textContent = t("users_sub");
     renderHist();
 
     $("#setSub").textContent = t("set_sub");
@@ -1645,7 +1886,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
   function switchTab(name) {
     if (name !== "chat") stopSpeaking();
     if (name === "dev" && !devUnlocked) name = "chat";
-    if (name !== "dev" && devUnlocked) wipeDev();
+    if (name !== "dev" && name !== "users" && devUnlocked) wipeDev();
     activeTab = name;
     document.body.setAttribute("data-tab", name);
     $$(".screen").forEach(function (s) { s.classList.remove("is-active"); });
@@ -1653,7 +1894,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     if (scr) scr.classList.add("is-active");
     $$(".nav button").forEach(function (b) {
       var tab = b.getAttribute("data-tab");
-      b.classList.toggle("on", tab === name || (name === "favs" && tab === "settings"));
+      b.classList.toggle("on", tab === name || ((name === "favs" || name === "users") && tab === "settings"));
     });
     var typing = name === "chat" || name === "dev";
     $("#composer").classList.toggle("hidden", !typing);
@@ -3654,6 +3895,21 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     $("#favClose").addEventListener("click", function () { switchTab("settings"); });
     if ($("#sumBtn")) $("#sumBtn").addEventListener("click", function () { summarizeChat(); });
     if ($("#convToolsRow")) $("#convToolsRow").addEventListener("click", convToolsPanel);
+    if ($("#googleBtn")) $("#googleBtn").addEventListener("click", googleSignIn);
+    if ($("#signOutBtn")) $("#signOutBtn").addEventListener("click", signOutNow);
+    if ($("#suspSignOut")) $("#suspSignOut").addEventListener("click", signOutNow);
+    if ($("#usersBtn")) $("#usersBtn").addEventListener("click", openUsers);
+    if ($("#usersClose")) $("#usersClose").addEventListener("click", function () { switchTab("dev"); });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && authUser && window.OAFB && window.OAFB.ok) {
+        window.OAFB.heartbeat(authUser).catch(function () {});
+      }
+    });
+    window.addEventListener("pagehide", function () {
+      if (authUser && window.OAFB && window.OAFB.ok) {
+        try { window.OAFB.heartbeat(authUser).catch(function () {}); } catch (e) {}
+      }
+    });
     $("#shareSave").addEventListener("click", saveShareImage);
     $("#shareSend").addEventListener("click", sendShareImage);
     $("#shareClose").addEventListener("click", function () { $("#shareSheet").classList.add("hidden"); });
@@ -4048,6 +4304,221 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     openPanel(t("conv_tools_row"), wrap);
   }
 
+
+  /* ---------------- Google sign-in, suspension and the user registry ---------------- */
+  var LS_AUTH = "omarai.auth.v1";
+  var authUser = null;
+  var hbTimer = null;
+  var authTries = 0;
+
+  function cachedAuth() { return readJSON(LS_AUTH, null); }
+  function setCachedAuth(v) {
+    try {
+      if (v) localStorage.setItem(LS_AUTH, JSON.stringify(v));
+      else localStorage.removeItem(LS_AUTH);
+    } catch (e) {}
+  }
+  function gateOpen(on) {
+    var g = $("#authGate");
+    if (g) g.classList.toggle("hidden", !on);
+    document.body.classList.toggle("gated", !!on || !$("#suspScreen").classList.contains("hidden"));
+  }
+  function suspOpen(on) {
+    var s = $("#suspScreen");
+    if (s) s.classList.toggle("hidden", !on);
+    document.body.classList.toggle("gated", !!on || !$("#authGate").classList.contains("hidden"));
+  }
+  function authStatus(kind, msg) {
+    var el = $("#authStatus");
+    if (!el) return;
+    el.className = "status" + (kind ? " " + kind : "");
+    el.textContent = msg || "";
+  }
+  function fmtDT(v) {
+    if (!v) return "—";
+    var d = null;
+    if (typeof v.toDate === "function") { try { d = v.toDate(); } catch (e) {} }
+    else if (typeof v === "number") d = new Date(v);
+    else if (v && typeof v.seconds === "number") d = new Date(v.seconds * 1000);
+    else if (v instanceof Date) d = v;
+    if (!d || isNaN(d.getTime())) return "—";
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function startHeartbeat() {
+    if (hbTimer) return;
+    hbTimer = setInterval(function () {
+      if (!authUser || !window.OAFB || !window.OAFB.ok) return;
+      if (document.hidden) return;
+      window.OAFB.heartbeat(authUser).catch(function () {});
+    }, 60000);
+  }
+
+  function onSignedIn(user) {
+    authUser = user;
+    var fb = window.OAFB;
+    var first = false;
+    try { first = sessionStorage.getItem("omarai.logged.v1") !== "1"; } catch (e) { first = true; }
+    var apply = function (data) {
+      var suspended = !!(data && data.suspended === true);
+      setCachedAuth({ uid: user.uid, name: user.displayName || "", email: user.email || "", suspended: suspended, at: Date.now() });
+      gateOpen(false);
+      suspOpen(suspended);
+      var em = $("#acctEmail");
+      if (em) em.textContent = user.email || user.displayName || "";
+      if (!suspended) startHeartbeat();
+    };
+    fb.readUser(user.uid).then(function (data) {
+      apply(data);
+      if (first) {
+        try { sessionStorage.setItem("omarai.logged.v1", "1"); } catch (e) {}
+        fb.touchLogin(user).catch(function () {});
+      }
+    }).catch(function () {
+      /* rules not published yet, or no connection: keep the last known state */
+      apply(cachedAuth() || {});
+      if (first) {
+        try { sessionStorage.setItem("omarai.logged.v1", "1"); } catch (e) {}
+        fb.touchLogin(user).catch(function () {});
+      }
+    });
+  }
+
+  function authBoot() {
+    var cached = cachedAuth();
+    if (cached && cached.uid) { gateOpen(false); suspOpen(!!cached.suspended); }
+    else gateOpen(true);
+    var go = function () {
+      var fb = window.OAFB;
+      if (!fb || !fb.ok) {
+        if (++authTries < 48) { setTimeout(go, 250); return; }
+        if (!cached || !cached.uid) {
+          gateOpen(true);
+          authStatus("wait", t("auth_offline"));
+        }
+        return;
+      }
+      try { fb.redirectResult(); } catch (e) {}
+      fb.onAuth(function (user) {
+        if (!user) {
+          authUser = null;
+          setCachedAuth(null);
+          suspOpen(false);
+          gateOpen(true);
+          var em = $("#acctEmail");
+          if (em) em.textContent = "";
+          return;
+        }
+        onSignedIn(user);
+      });
+    };
+    go();
+  }
+
+  function googleSignIn() {
+    var fb = window.OAFB;
+    if (!fb || !fb.ok) { authStatus("bad", t("auth_offline")); return; }
+    authStatus("wait", t("users_loading"));
+    var p = fb.signIn();
+    if (p && p.catch) p.catch(function () { authStatus("bad", t("auth_fail")); });
+  }
+
+  function signOutNow() {
+    var fb = window.OAFB;
+    var finish = function () {
+      try { sessionStorage.removeItem("omarai.logged.v1"); } catch (e) {}
+      authUser = null;
+      setCachedAuth(null);
+      suspOpen(false);
+      gateOpen(true);
+      switchTab("chat");
+    };
+    if (!fb || !fb.ok) { finish(); return; }
+    fb.touchLogout(authUser).catch(function () {}).then(function () {
+      return fb.signOutUser();
+    }).catch(function () {}).then(finish);
+  }
+
+  /* ---------------- the user registry (developer area) ---------------- */
+  function userRow(u) {
+    var row = document.createElement("div");
+    row.className = "u-row" + (u.suspended ? " off" : "");
+    var top = document.createElement("div");
+    top.className = "u-top";
+    var nm = document.createElement("span");
+    nm.className = "u-name";
+    nm.textContent = u.name || (u.email ? String(u.email).split("@")[0] : t("users_row"));
+    var badge = document.createElement("span");
+    badge.className = "u-badge" + (u.suspended ? " susp" : (u.online ? "" : " off"));
+    badge.textContent = u.suspended ? t("users_susp_tag") : (u.online ? t("users_online") : t("users_offline"));
+    top.appendChild(nm);
+    top.appendChild(badge);
+    row.appendChild(top);
+    var mail = document.createElement("div");
+    mail.className = "u-mail";
+    mail.textContent = u.email || "";
+    row.appendChild(mail);
+    var meta = document.createElement("div");
+    meta.className = "u-meta";
+    var add = function (label, val) {
+      var s2 = document.createElement("span");
+      s2.textContent = label + ": ";
+      var b = document.createElement("b");
+      b.setAttribute("dir", "ltr");
+      b.textContent = val;
+      s2.appendChild(b);
+      meta.appendChild(s2);
+    };
+    add(t("users_first"), fmtDT(u.createdAt));
+    add(t("users_last"), fmtDT(u.lastLoginAt));
+    add(t("users_logout"), fmtDT(u.lastLogoutAt));
+    add(t("users_logins"), String(u.loginCount || 0));
+    row.appendChild(meta);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mini" + (u.suspended ? "" : " danger");
+    btn.textContent = u.suspended ? t("users_unsuspend") : t("users_suspend");
+    btn.addEventListener("click", function () {
+      var fb = window.OAFB;
+      if (!fb || !fb.ok) return;
+      btn.disabled = true;
+      fb.setSuspended(u.id || u.uid, !u.suspended).then(function () {
+        openUsers();
+      }).catch(function () {
+        btn.disabled = false;
+        var tot = $("#usersTotal");
+        if (tot) tot.textContent = t("users_rules");
+      });
+    });
+    row.appendChild(btn);
+    return row;
+  }
+
+  function openUsers() {
+    switchTab("users");
+    var box = $("#usersList");
+    var tot = $("#usersTotal");
+    if (!box || !tot) return;
+    box.innerHTML = "";
+    tot.textContent = t("users_loading");
+    var fb = window.OAFB;
+    if (!fb || !fb.ok) { tot.textContent = t("users_rules"); return; }
+    fb.listUsers().then(function (list) {
+      tot.textContent = t("users_total") + " " + list.length;
+      if (!list.length) {
+        var p = document.createElement("p");
+        p.className = "note";
+        p.textContent = t("users_empty");
+        box.appendChild(p);
+        return;
+      }
+      list.forEach(function (u) { box.appendChild(userRow(u)); });
+    }).catch(function () {
+      tot.textContent = t("users_rules");
+    });
+  }
+
   /* ---------------- init ---------------- */
   loadSettings();
   loadConvs();
@@ -4059,6 +4530,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
   restoreDev();
   syncForm();
   applyLang();
+  authBoot();
   setBusy(false);
   autosize();
   if (!voiceSupported()) $("#micBtn").classList.add("hidden");

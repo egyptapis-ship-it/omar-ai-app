@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Omar AI — Firestore security rules.
+//
+// Where the admin uid goes: replace ADMIN_UID_HERE below with the developer's
+// own uid (Firebase console -> Authentication -> Users -> the UID column, after
+// he signs in once). Nothing else in this file needs changing.
+//
+// Publish it in: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
+// Until it is published the database refuses every read and write, so the app
+// runs but no user records are saved and the users panel stays empty.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "ADMIN_UID_HERE";
+    }
+
+    // A suspended user cannot write anything about themselves any more.
+    function notSuspended() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.suspended != true;
+    }
+
+    match /users/{uid} {
+      // The owner reads their own record (the suspension check needs it);
+      // the admin reads everyone.
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+
+      // A new record may only be created by its own owner, and never suspended.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.suspended == false;
+
+      // The owner keeps their own record fresh, but cannot touch the suspension
+      // flag, the creation time or the uid. Only the admin can suspend.
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == uid
+            && notSuspended()
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["suspended", "createdAt", "uid"]));
+
+      allow delete: if isAdmin();
+    }
+
+    match /sessions/{sid} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["uid", "loginAt"]);
+
+      allow delete: if isAdmin();
+    }
+  }
+}
