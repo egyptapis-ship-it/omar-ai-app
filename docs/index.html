@@ -1121,6 +1121,16 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
     </button>
     <div class="status" id="authStatus"></div>
     <p class="note" data-i18n="auth_note"></p>
+    <div id="phoneStep" class="hidden" style="margin-top:14px">
+      <p class="sub" data-i18n="phone_sub"></p>
+      <div class="field">
+        <label class="lbl" for="phoneInput" data-i18n="phone_lbl"></label>
+        <input id="phoneInput" class="in" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" />
+      </div>
+      <div class="status" id="phoneStatus"></div>
+      <div class="btns"><button class="btn primary grow" id="phoneSave" type="button" data-i18n="phone_save"></button></div>
+      <div class="btns" style="margin-top:8px"><button class="btn grow" id="phoneOut" type="button" data-i18n="sign_out"></button></div>
+    </div>
   </div>
 </div>
 
@@ -1325,6 +1335,9 @@ window.OAFB = {
   async readUserChat(uid) {
     const snap = await getDoc(doc(db, "userchats", uid));
     return snap.exists() ? snap.data() : null;
+  },
+  async setPhone(uid, phone) {
+    await setDoc(doc(db, "users", uid), { phone: String(phone || "") }, { merge: true });
   },
   async setSuspended(uid, flag) {
     await updateDoc(doc(db, "users", uid), { suspended: !!flag, suspendedAt: serverTimestamp() });
@@ -1596,6 +1609,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "بجيب المحادثة…",
       uc_empty: "مفيش محادثة متخزنة للمستخدم ده لسه.",
       uc_title: "المحادثة",
+      phone_sub: "آخر خطوة: اكتب رقم تليفونك عشان نكمّل.",
+      phone_lbl: "رقم التليفون",
+      phone_save: "دخول",
+      phone_bad: "اكتب رقم تليفون صح (8 أرقام على الأقل).",
       esc_title: "طلبات محتاجة تدخّلك",
       esc_sub: "طلبات مستخدمين التطبيق العادي مردّ عليهاش أو اتقال إنها مش موجودة.",
       esc_empty: "مفيش طلبات محتاجة تدخل دلوقتي.",
@@ -1879,6 +1896,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "Loading the conversation…",
       uc_empty: "No stored conversation for this user yet.",
       uc_title: "Conversation",
+      phone_sub: "One last step: enter your phone number to continue.",
+      phone_lbl: "Phone number",
+      phone_save: "Continue",
+      phone_bad: "Enter a valid phone number (at least 8 digits).",
       esc_title: "Requests that need you",
       esc_sub: "Requests the normal chat refused or said it could not do.",
       esc_empty: "No requests need you right now.",
@@ -2482,8 +2503,7 @@ window.dispatchEvent(new Event("oafb-ready"));
           hasImg: m.img ? true : false
         };
       });
-      var phone = "";
-      try { phone = localStorage.getItem("omarai.phone.v1") || ""; } catch (e) {}
+      var phone = myPhone();
       window.OAFB.saveUserChat(authUser.uid, {
         email: authUser.email || "",
         name: authUser.displayName || "",
@@ -5249,6 +5269,11 @@ window.dispatchEvent(new Event("oafb-ready"));
       if (inDevArea) switchTab("dev");
       else openDevSection("");
     });
+    if ($("#phoneSave")) $("#phoneSave").addEventListener("click", savePhoneStep);
+    if ($("#phoneOut")) $("#phoneOut").addEventListener("click", function () { signOutNow(); });
+    if ($("#phoneInput")) $("#phoneInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); savePhoneStep(); }
+    });
     if ($("#ucBack")) $("#ucBack").addEventListener("click", function () {
       if (inDevArea) openUsers();
       else switchTab("chat");
@@ -5739,11 +5764,22 @@ window.dispatchEvent(new Event("oafb-ready"));
     var apply = function (data) {
       var suspended = !!(data && data.suspended === true);
       setCachedAuth({ uid: user.uid, name: user.displayName || "", email: user.email || "", suspended: suspended, at: Date.now() });
-      gateOpen(false);
-      suspOpen(suspended);
       var em = $("#acctEmail");
       if (em) em.textContent = user.email || user.displayName || "";
-      if (!suspended) startHeartbeat();
+      if (suspended) { phoneStepOpen(false, user); gateOpen(false); suspOpen(true); return; }
+      /* the server copy of the phone wins, then this device's copy */
+      var ph = String((data && data.phone) || "").trim() || storedPhone(user.uid);
+      if (ph) { try { localStorage.setItem(phoneKey(user.uid), ph); } catch (e) {} }
+      if (!isDevAccount(user) && !ph) {
+        gateOpen(true);
+        suspOpen(false);
+        phoneStepOpen(true, user);
+        return;
+      }
+      phoneStepOpen(false, user);
+      gateOpen(false);
+      suspOpen(false);
+      startHeartbeat();
     };
     fb.readUser(user.uid).then(function (data) {
       apply(data);
@@ -5798,6 +5834,51 @@ window.dispatchEvent(new Event("oafb-ready"));
       });
     };
     go();
+  }
+
+  /* The owner's own account never asks for a phone and stays signed in. */
+  var DEV_EMAIL = "egyptapis@gmail.com";
+  function isDevAccount(user) {
+    return String((user && user.email) || "").toLowerCase() === DEV_EMAIL;
+  }
+  function phoneKey(uid) { return "omarai.phone." + uid; }
+  function storedPhone(uid) {
+    try { return localStorage.getItem(phoneKey(uid)) || ""; } catch (e) { return ""; }
+  }
+  function myPhone() {
+    return authUser ? storedPhone(authUser.uid) : "";
+  }
+  function phoneStepOpen(on, user) {
+    var box = $("#phoneStep");
+    if (!box) return;
+    box.classList.toggle("hidden", !on);
+    var gb = $("#googleBtn");
+    if (gb) gb.classList.toggle("hidden", !!on);
+    var st = $("#phoneStatus");
+    if (st) { st.className = "status"; st.textContent = ""; }
+    if (on && user) {
+      var inp = $("#phoneInput");
+      if (inp) { inp.value = storedPhone(user.uid) || ""; inp.focus(); }
+      var em = $("#acctEmail");
+      if (em) em.textContent = user.email || "";
+    }
+  }
+  function savePhoneStep() {
+    if (!authUser) return;
+    var raw = String(($("#phoneInput") || {}).value || "").replace(/[^0-9+]/g, "");
+    var digits = raw.replace(/\D/g, "");
+    var st = $("#phoneStatus");
+    if (digits.length < 8 || digits.length > 15) {
+      if (st) { st.className = "status show bad"; st.textContent = t("phone_bad"); }
+      return;
+    }
+    try { localStorage.setItem(phoneKey(authUser.uid), raw); } catch (e) {}
+    var fb = window.OAFB;
+    if (fb && fb.ok && fb.setPhone) fb.setPhone(authUser.uid, raw).catch(function () {});
+    phoneStepOpen(false, authUser);
+    gateOpen(false);
+    authStatus("", "");
+    mirrorChatToServer();
   }
 
   function googleSignIn() {
@@ -5918,8 +5999,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     }
     if (!ask || ask === lastEscAsk) return;
     lastEscAsk = ask;
-    var phone = "";
-    try { phone = localStorage.getItem("omarai.phone.v1") || ""; } catch (e) {}
+    var phone = myPhone();
     if (!window.OAFB || !window.OAFB.ok || !window.OAFB.addEscalation) return;
     window.OAFB.addEscalation({
       uid: authUser.uid,

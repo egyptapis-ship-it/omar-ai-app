@@ -55,7 +55,7 @@ service cloud.firestore {
             && request.auth.uid == uid
             && !suspended()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                 "name", "photo", "lastLoginAt", "lastSeenAt", "lastLogoutAt",
+                 "name", "photo", "phone", "lastLoginAt", "lastSeenAt", "lastLogoutAt",
                  "online", "loginCount"
                ]));
 
