@@ -665,9 +665,8 @@ html[data-theme="light"] .hist-pin.on { color: #a16207; background: #fffbeb; bor
 html[data-theme="light"] .hist-tag { color: #a16207; border-color: rgba(161,98,7,.36); }
 html[data-theme="light"] .hist-rename { background: #fff; }
 html[data-theme="light"] .off-chip { color: #a16207; background: #fffbeb; border-color: rgba(161,98,7,.32); }
+.speak-row { display: flex; justify-content: center; margin: 0 0 8px; }
 .speak-stop {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--navh, 69px) + var(--comph, 88px) + 4px); z-index: 40;
   display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px;
   background: rgba(8,12,21,.94); border: 1px solid rgba(252,211,77,.52); color: #fcd34d;
   font-size: 12.5px; font-weight: 700; box-shadow: 0 10px 24px rgba(4,8,18,.45);
@@ -901,12 +900,13 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     </section>
   </main>
 
-  <button class="speak-stop hidden" id="speakStop" type="button">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg>
-    <span data-i18n="speak_stop"></span>
-  </button>
-
   <footer class="composer" id="composer">
+    <div class="speak-row hidden" id="speakStop">
+      <button class="speak-stop" id="speakStopBtn" type="button">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg>
+        <span data-i18n="speak_stop"></span>
+      </button>
+    </div>
     <div class="edit-bar hidden" id="editBar">
       <span data-i18n="edit_bar"></span>
       <button class="mini" id="editCancel" type="button" data-i18n="edit_cancel"></button>
@@ -3549,7 +3549,7 @@ html[data-theme="light"] .speak-stop { background: #fff; color: #a16207; border-
     if ($("#csPrev")) $("#csPrev").addEventListener("click", function () { csGo(-1); });
     if ($("#csClose")) $("#csClose").addEventListener("click", csClose);
     if ($("#pdfBtn")) $("#pdfBtn").addEventListener("click", function () { exportPDF(currentId); });
-    if ($("#speakStop")) $("#speakStop").addEventListener("click", stopSpeaking);
+    if ($("#speakStopBtn")) $("#speakStopBtn").addEventListener("click", stopSpeaking);
     refreshOffline();
     summaryBtnState();
   }
