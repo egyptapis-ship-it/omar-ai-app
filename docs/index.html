@@ -503,7 +503,6 @@ textarea#input::placeholder { color: #6b7890; }
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
       <div id="setList">
-      <button class="lang-link" id="langBtn" type="button"></button>
       <div class="card" id="setCard">
         <button class="set-item" id="provRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l7.5-7.5M15 4.5l3 3M18 7l2-2"/></svg></span><span data-i18n="prov_row"></span></button>
         <div class="row-body" id="provBody">
@@ -567,6 +566,7 @@ textarea#input::placeholder { color: #6b7890; }
         <h2 id="aboutTitle"></h2>
         <p class="sub" id="aboutBody" style="margin-bottom:0"></p>
       </div>
+      <button class="lang-link" id="langBtn" type="button"></button>
 
     </section>
   </main>
@@ -1144,9 +1144,8 @@ textarea#input::placeholder { color: #6b7890; }
     $("#privTitle").textContent = t("priv_title");
     $("#aboutTitle").textContent = t("about_title");
     $("#aboutBody").textContent = t("about_body");
-    $("#langBtn").setAttribute("aria-label", lang === "ar" ? "English" : "العربية");
-    var langRow = $("#langRow");
-    if (langRow) langRow.textContent = lang === "ar" ? "English" : "العربية";
+    $("#langBtn").textContent = lang === "ar" ? "English" : "العربية";
+    $("#langBtn").setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
     $("#stopBtn").setAttribute("aria-label", t("stop"));
     renderChat();
   }
