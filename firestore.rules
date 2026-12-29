@@ -1,62 +1,78 @@
 rules_version = '2';
 
-// Omar AI — Firestore security rules.
+// Omar AI - Firestore security rules.
 //
-// Where the admin uid goes: replace ADMIN_UID_HERE below with the developer's
-// own uid (Firebase console -> Authentication -> Users -> the UID column, after
-// he signs in once). Nothing else in this file needs changing.
+// WHERE THE ADMIN EMAIL GOES: replace ADMIN_EMAIL_HERE below with the developer's
+// own Google account email, exactly as he signs in with it (lowercase is safest).
+// It is used once, inside isAdmin(), and nothing else in this file changes.
+// Publish in: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
 //
-// Publish it in: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
-// Until it is published the database refuses every read and write, so the app
-// runs but no user records are saved and the users panel stays empty.
+// What these rules enforce:
+// - Only the admin (that verified email) can list users, read other people's
+//   records, suspend, or delete.
+// - A user can create only their own record, never suspended, with a server
+//   timestamp for createdAt.
+// - A user can update only a fixed set of fields on their own record: never the
+//   suspension flag, the creation time, the uid or the email.
+// - A suspended user can write nothing about themselves: not their user record,
+//   not a session row.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAdmin() {
-      return request.auth != null && request.auth.uid == "ADMIN_UID_HERE";
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "ADMIN_EMAIL_HERE";
     }
 
-    // A suspended user cannot write anything about themselves any more.
-    function notSuspended() {
-      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.suspended != true;
+    function myDoc() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function suspended() {
+      return request.auth != null
+        && exists(myDoc())
+        && get(myDoc()).data.suspended == true;
     }
 
     match /users/{uid} {
-      // The owner reads their own record (the suspension check needs it);
-      // the admin reads everyone.
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow list: if isAdmin();
 
-      // A new record may only be created by its own owner, and never suspended.
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.uid == uid
-        && request.resource.data.suspended == false;
+        && request.resource.data.suspended == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly([
+             "uid", "name", "email", "photo", "createdAt", "lastLoginAt",
+             "lastSeenAt", "lastLogoutAt", "online", "loginCount", "suspended"
+           ]);
 
-      // The owner keeps their own record fresh, but cannot touch the suspension
-      // flag, the creation time or the uid. Only the admin can suspend.
       allow update: if isAdmin()
         || (request.auth != null
             && request.auth.uid == uid
-            && notSuspended()
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["suspended", "createdAt", "uid"]));
+            && !suspended()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                 "name", "photo", "lastLoginAt", "lastSeenAt", "lastLogoutAt",
+                 "online", "loginCount"
+               ]));
 
       allow delete: if isAdmin();
     }
 
     match /sessions/{sid} {
-      allow read: if isAdmin()
-        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow get: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin();
 
       allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.loginAt == request.time
+        && !suspended()
+        && request.resource.data.keys().hasOnly(["uid", "loginAt", "userAgent"]);
 
-      allow update: if request.auth != null
-        && resource.data.uid == request.auth.uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["uid", "loginAt"]);
-
-      allow delete: if isAdmin();
+      allow update, delete: if isAdmin();
     }
   }
 }
