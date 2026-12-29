@@ -2177,6 +2177,11 @@ textarea#input::placeholder { color: #6b7890; }
   setBusy(false);
   autosize();
   if (!voiceSupported()) $("#micBtn").classList.add("hidden");
+  if (window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = function () {
+      if (!$("#voiceSheet").classList.contains("hidden")) renderVoiceSheet();
+    };
+  }
 
   var deep = (location.hash || "").replace("#", "");
   if (deep === "settings" || deep === "tools" || deep === "chat") switchTab(deep);
