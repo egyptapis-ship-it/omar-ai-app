@@ -3808,7 +3808,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   /* Provider and key: the chat row first, then the image row. A provider only
      shows the fields it actually uses, and nothing else. */
   function renderDevProviderSection(body) {
-    body.appendChild(devRow(t("devset_chat_prov"), String(settings.provider || ""), function () {
+    body.appendChild(devRow(t("devset_chat_prov"), settings.provider === "custom" ? t("preset_custom") : String(settings.provider || ""), function () {
       devChatProvOpen = !devChatProvOpen;
       renderDevSettings();
     }));
@@ -4095,7 +4095,15 @@ window.dispatchEvent(new Event("oafb-ready"));
     c2.appendChild(devBackButton(t("devset_back"), function () { switchTab("chat"); }));
     root.appendChild(c2);
 
-    if (devImgProvOpen) renderImageProvider();
+    if (devImgProvOpen) {
+      renderImageProvider();
+      /* the section already names the row, so the block's own heading is redundant */
+      var host = $("#imgProvHost");
+      if (host) {
+        var hh = host.querySelector("h3");
+        if (hh) hh.remove();
+      }
+    }
   }
 
   function openDevSettings() {
