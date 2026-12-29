@@ -902,6 +902,18 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
       </div>
 
     </section>
+    <section id="screen-devsettings" class="screen" role="tabpanel">
+      <div class="card">
+        <h2 data-i18n="devset_title"></h2>
+        <p class="sub" data-i18n="devset_sub"></p>
+        <div class="btns" style="margin-top:10px">
+          <button class="btn grow" id="devsetBack" type="button" data-i18n="devset_back"></button>
+        </div>
+      </div>
+      <div class="card" id="devsetCredsCard"></div>
+      <div class="card" id="devsetProvCard"></div>
+      <div class="card" id="devsetNavCard"></div>
+    </section>
     <!-- ========== SETTINGS ========== -->
     <section id="screen-settings" class="screen" role="tabpanel">
       <div id="setList">
@@ -1339,6 +1351,28 @@ window.dispatchEvent(new Event("oafb-ready"));
       del_account_confirm: "ده هيمسح كل حاجة على الجهاز: المحادثات والإعدادات والمفتاح. متأكد؟",
       del_account_yes: "أيوه امسح كل حاجة",
       prov_row: "المزوّد والمفتاح",
+      devset_title: "إعدادات المطور",
+      devset_sub: "كل حاجة تخص المطور هنا. المستخدم العادي مش بيشوف الشاشة دي.",
+      devset_back: "رجوع للتطبيق",
+      devset_creds: "اسم وكلمة سر المطور",
+      devset_cur: "كلمة سر المطور الحالية",
+      devset_newname: "اسم المطور",
+      devset_newpass: "كلمة سر المطور الجديدة",
+      devset_newpass2: "اكتبها تاني",
+      devset_save: "حفظ",
+      devset_saved: "اتحفظ ✓",
+      devset_badname: "اسم المطور لازم حرفين على الأقل.",
+      devset_badpass: "كلمة السر الجديدة لازم 6 حروف أو أرقام على الأقل.",
+      devset_mismatch: "الكلمتين مش زي بعض.",
+      devset_wrong: "كلمة سر المطور الحالية غلط.",
+      devset_prov: "المزوّد والمفتاح",
+      devset_prov_note: "الرابط والمفتاح والموديل وكلمة سر المزوّد كلهم جوه القسم ده، ومحميين بكلمة سر المزوّد.",
+      devset_open_prov: "افتح المزوّد والمفتاح",
+      devset_nav: "أزرار الشريط السفلي",
+      devset_nav_note: "اختار اللي يظهر ورتّبهم. المحادثة والإعدادات لازم يفضلوا ظاهرين.",
+      devset_up: "فوق",
+      devset_down: "تحت",
+      devset_now: "دلوقتي",
       tab_users: "معرفة المستخدمين",
       users_ip: "IP",
       users_ip_note: "الـ IP بيقول مدينة تقريبية، مش مكان دقيق، وبيغلط لو الدخول من VPN.",
@@ -1456,7 +1490,9 @@ window.dispatchEvent(new Event("oafb-ready"));
       users_susp_tag: "موقوف",
       acct_row: "الحساب",
       speak_unsupported: "المتصفح ده مش بيدعم القراءة بصوت.",
-      speak_novoices: "مفيش صوت عربي متاح على الجهاز. نزّل Google Text-to-Speech من إعدادات الجهاز وجرّب تاني.",
+      speak_novoices: "مفيش صوت متاح على الجهاز أصلًا، فمش هينفع أقرا الرد بصوت. نزّل محرك صوت (Google Text-to-Speech) من إعدادات الجهاز وجرّب تاني.",
+      speak_noarabic: "مفيش صوت عربي متاح على الجهاز، فمش هينفع أقرا الرد العربي بصوت. نزّل صوت عربي من إعدادات الجهاز (Google Text-to-Speech) وجرّب تاني.",
+      speak_failed: "الصوت ما اشتغلش على الجهاز ده. اتأكد إن صوت الوسائط مش على صامت وإن المتصفح مسموح له بالصوت.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
@@ -1559,7 +1595,29 @@ window.dispatchEvent(new Event("oafb-ready"));
       del_current: "Delete current chat",
       del_account_confirm: "This erases everything on this device: chats, settings and the key. Are you sure?",
       del_account_yes: "Yes, erase everything",
-      prov_row: "Provider and key",
+      prov_row: "Provider & key",
+      devset_title: "Developer settings",
+      devset_sub: "Everything that belongs to the developer. A normal user never sees this screen.",
+      devset_back: "Back to the app",
+      devset_creds: "Developer name and password",
+      devset_cur: "Current developer password",
+      devset_newname: "Developer name",
+      devset_newpass: "New developer password",
+      devset_newpass2: "Type it again",
+      devset_save: "Save",
+      devset_saved: "Saved ✓",
+      devset_badname: "The developer name needs at least 2 characters.",
+      devset_badpass: "The new password needs at least 6 characters.",
+      devset_mismatch: "The two passwords do not match.",
+      devset_wrong: "The current developer password is wrong.",
+      devset_prov: "Provider and key",
+      devset_prov_note: "The address, the key, the model and the provider password all live in that section, behind the provider password.",
+      devset_open_prov: "Open provider and key",
+      devset_nav: "Bottom bar buttons",
+      devset_nav_note: "Choose what shows and in which order. Chat and Settings must stay visible.",
+      devset_up: "Up",
+      devset_down: "Down",
+      devset_now: "now",
       tab_users: "Users",
       users_ip: "IP",
       users_ip_note: "An IP points at an approximate city, not a precise place, and it is wrong behind a VPN.",
@@ -1678,7 +1736,9 @@ window.dispatchEvent(new Event("oafb-ready"));
       users_susp_tag: "Suspended",
       acct_row: "Account",
       speak_unsupported: "This browser can't read text aloud.",
-      speak_novoices: "No voice is available on this device. Install Google Text-to-Speech, then try again.",
+      speak_novoices: "There is no voice at all on this device, so it cannot read a reply aloud. Install a speech engine (Google Text-to-Speech) and try again.",
+      speak_noarabic: "There is no Arabic voice on this device, so it cannot read an Arabic reply aloud. Install an Arabic voice (Google Text-to-Speech) and try again.",
+      speak_failed: "The audio did not start on this device. Check that media volume is not muted and that the browser is allowed to play sound.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
   };
@@ -2022,7 +2082,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   function switchTab(name) {
     if (name !== "chat") stopSpeaking();
     if (name === "dev" && !devUnlocked) name = "chat";
-    if (name !== "dev" && name !== "users" && devUnlocked) wipeDev();
+    if (name !== "dev" && name !== "users" && name !== "devsettings" && devUnlocked) wipeDev();
     activeTab = name;
     document.body.setAttribute("data-tab", name);
     $$(".screen").forEach(function (s) { s.classList.remove("is-active"); });
@@ -2715,11 +2775,17 @@ window.dispatchEvent(new Event("oafb-ready"));
     s.textContent = msg;
   }
 
+  /* The free tier of the image service exposes a single model ("sana"): asking
+     for flux, turbo or gptimage returns a byte-identical picture, and kontext,
+     nanobanana and seedream answer 403 unless a paid key is supplied. What does
+     change the result is enhance, which expands a short description into a full
+     prompt before drawing; without it a five-word request comes back with a
+     mangled face. So: one model, always enhanced, and a new seed per attempt. */
   function buildImageUrl(prompt, model) {
     var seed = Math.floor(Math.random() * 1000000000);
     return IMG_ENDPOINT + encodeURIComponent(prompt) +
-      "?width=1024&height=1024&model=" + encodeURIComponent(model || "flux") +
-      "&seed=" + seed + "&nologo=true";
+      "?width=1024&height=1024&model=" + encodeURIComponent(model || "sana") +
+      "&seed=" + seed + "&nologo=true&enhance=true";
   }
 
   /* Loading an image element needs no CORS, so the picture renders even when
@@ -2956,7 +3022,7 @@ window.dispatchEvent(new Event("oafb-ready"));
 
     englishImagePrompt(prompt, function (english) {
       english = english + imageQualityBoost(prompt);
-      var models = ["flux", "turbo", "flux", "turbo"];
+      var models = ["sana", "sana", "sana", "sana"];
       var i = 0;
       var lastUrl = "";
       function attempt() {
@@ -3011,6 +3077,15 @@ window.dispatchEvent(new Event("oafb-ready"));
      and the UI says plainly that this is not real protection. */
   var DEV_NAME = "Omar";
   var DEV_HASH = "92f26f3ebdd98e86ce23173ef137194298180325f855fefae23f258a5872d5ec";
+  var LS_DEV_NAME = "omarai.devname.v1";
+  var LS_DEV_HASH = "omarai.devhash.v1";
+
+  function devName() {
+    try { return localStorage.getItem(LS_DEV_NAME) || DEV_NAME; } catch (e) { return DEV_NAME; }
+  }
+  function devHashCurrent() {
+    try { return localStorage.getItem(LS_DEV_HASH) || DEV_HASH; } catch (e) { return DEV_HASH; }
+  }
   var LS_DEV_SESSION = "omarai.dev.session.v1";
   var LS_DEV_CHAT = "omarai.devchat.v1";
   var devUnlocked = false;
@@ -3024,7 +3099,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     });
   }
   function devNameOk(name) {
-    return String(name || "").trim().toLowerCase() === DEV_NAME.toLowerCase();
+    return String(name || "").trim().toLowerCase() === devName().toLowerCase();
   }
   function setDevStatus(kind, msg) {
     var s = $("#devStatus");
@@ -3032,9 +3107,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     s.textContent = msg;
   }
   function refreshDevUi() {
-    $("#devNavBtn").classList.toggle("hidden", !devUnlocked);
-    var un = $("#usersNavBtn");
-    if (un) un.classList.toggle("hidden", !devUnlocked);
+    applyNavOrder();
     $("#devEntryBtn").classList.toggle("on", devUnlocked);
     $("#devLoginBtn").textContent = t("dev_login");
   }
@@ -3045,7 +3118,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     if (!pass) { setDevStatus("bad", t("dev_wrong")); return; }
     $("#devLoginBtn").disabled = true;
     devHash(pass).then(function (hex) {
-      if (hex !== DEV_HASH) { setDevStatus("bad", t("dev_wrong")); return; }
+      if (hex !== devHashCurrent()) { setDevStatus("bad", t("dev_wrong")); return; }
       $("#devPass").value = "";
       unlockDev(t("dev_ready"));
     }).catch(function () {
@@ -3397,6 +3470,197 @@ window.dispatchEvent(new Event("oafb-ready"));
      developer area first shows that screen underneath; closing returns to where
      he came from. */
   var provReturnTab = null;
+  /* ---------------- the developer settings screen ---------------- */
+  var LS_NAV = "omarai.nav.v1";
+  var NAV_TABS = ["chat", "dev", "users", "settings"];
+
+  function navPref() {
+    var p = readJSON(LS_NAV, null);
+    if (!Array.isArray(p) || !p.length) return NAV_TABS.map(function (x) { return { t: x, on: true }; });
+    var seen = {};
+    p = p.filter(function (x) {
+      if (!x || NAV_TABS.indexOf(x.t) < 0 || seen[x.t]) return false;
+      seen[x.t] = 1;
+      return true;
+    });
+    NAV_TABS.forEach(function (x) { if (!seen[x]) p.push({ t: x, on: true }); });
+    return p;
+  }
+  function saveNavPref(p) { writeJSON(LS_NAV, p); applyNavOrder(); }
+
+  /* Order and visibility of the bottom bar. The developer and users entries stay
+     tied to the developer unlock, and chat and settings cannot be switched off. */
+  function applyNavOrder() {
+    var nav = document.querySelector(".nav");
+    if (!nav) return;
+    navPref().forEach(function (p) {
+      var b = nav.querySelector('button[data-tab="' + p.t + '"]');
+      if (!b) return;
+      nav.appendChild(b);
+      var lock = (p.t === "dev" || p.t === "users") ? !devUnlocked : false;
+      b.classList.toggle("hidden", lock || !p.on);
+    });
+  }
+
+  function devsetField(id, label, type, value) {
+    var f = document.createElement("div");
+    f.className = "field";
+    var l = document.createElement("label");
+    l.className = "lbl";
+    l.textContent = label;
+    l.setAttribute("for", id);
+    var i = document.createElement("input");
+    i.id = id;
+    i.className = "in";
+    i.type = type;
+    i.autocomplete = "off";
+    i.spellcheck = false;
+    if (value) i.value = value;
+    f.appendChild(l);
+    f.appendChild(i);
+    return f;
+  }
+
+  function renderDevSettings() {
+    var creds = $("#devsetCredsCard");
+    var prov = $("#devsetProvCard");
+    var navc = $("#devsetNavCard");
+    if (!creds || !prov || !navc) return;
+
+    creds.innerHTML = "";
+    var h = document.createElement("h3");
+    h.className = "prov-h";
+    h.textContent = t("devset_creds");
+    creds.appendChild(h);
+    creds.appendChild(devsetField("devsetCur", t("devset_cur"), "password"));
+    creds.appendChild(devsetField("devsetNewName", t("devset_newname"), "text", devName()));
+    creds.appendChild(devsetField("devsetNewPass", t("devset_newpass"), "password"));
+    creds.appendChild(devsetField("devsetNewPass2", t("devset_newpass2"), "password"));
+    var st = document.createElement("div");
+    st.className = "status";
+    st.id = "devsetStatus";
+    creds.appendChild(st);
+    var btns = document.createElement("div");
+    btns.className = "btns";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn primary grow";
+    save.textContent = t("devset_save");
+    btns.appendChild(save);
+    creds.appendChild(btns);
+
+    function say(kind, msg) {
+      st.className = "status show " + kind;
+      st.textContent = msg;
+    }
+    save.addEventListener("click", function () {
+      var cur = $("#devsetCur").value;
+      var nm = $("#devsetNewName").value.trim();
+      var p1 = $("#devsetNewPass").value;
+      var p2 = $("#devsetNewPass2").value;
+      devHash(cur).then(function (hex) {
+        if (hex !== devHashCurrent()) { say("bad", t("devset_wrong")); return; }
+        if (nm.length < 2) { say("bad", t("devset_badname")); return; }
+        if (p1 && p1.length < 6) { say("bad", t("devset_badpass")); return; }
+        if (p1 !== p2) { say("bad", t("devset_mismatch")); return; }
+        try { localStorage.setItem(LS_DEV_NAME, nm); } catch (e) {}
+        if (!p1) { say("ok", t("devset_saved")); return; }
+        devHash(p1).then(function (h2) {
+          try { localStorage.setItem(LS_DEV_HASH, h2); } catch (e) {}
+          $("#devsetNewPass").value = "";
+          $("#devsetNewPass2").value = "";
+          $("#devsetCur").value = "";
+          say("ok", t("devset_saved"));
+        }).catch(function () { say("bad", t("prov_hash_fail")); });
+      }).catch(function () { say("bad", t("prov_hash_fail")); });
+    });
+
+    prov.innerHTML = "";
+    var ph = document.createElement("h3");
+    ph.className = "prov-h";
+    ph.textContent = t("devset_prov");
+    prov.appendChild(ph);
+    var pn = document.createElement("p");
+    pn.className = "note";
+    pn.textContent = t("devset_prov_note");
+    prov.appendChild(pn);
+    var pb = document.createElement("div");
+    pb.className = "btns";
+    var pbtn = document.createElement("button");
+    pbtn.type = "button";
+    pbtn.className = "btn grow";
+    pbtn.textContent = t("devset_open_prov");
+    pbtn.addEventListener("click", providerPanel);
+    pb.appendChild(pbtn);
+    prov.appendChild(pb);
+
+    navc.innerHTML = "";
+    var nh = document.createElement("h3");
+    nh.className = "prov-h";
+    nh.textContent = t("devset_nav");
+    navc.appendChild(nh);
+    var nn = document.createElement("p");
+    nn.className = "note";
+    nn.textContent = t("devset_nav_note");
+    navc.appendChild(nn);
+    var pref = navPref();
+    pref.forEach(function (p, i) {
+      var row = document.createElement("div");
+      row.className = "hist-row";
+      var lab = document.createElement("b");
+      lab.style.flex = "1";
+      lab.textContent = t("tab_" + p.t);
+      row.appendChild(lab);
+      var fixed = (p.t === "chat" || p.t === "settings");
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "mini" + (p.on ? " on" : "");
+      toggle.textContent = p.on ? "✓" : "—";
+      toggle.disabled = fixed;
+      toggle.addEventListener("click", function () {
+        var q = navPref();
+        q.forEach(function (x) { if (x.t === p.t) x.on = !x.on; });
+        saveNavPref(q);
+        renderDevSettings();
+      });
+      row.appendChild(toggle);
+      var up = document.createElement("button");
+      up.type = "button";
+      up.className = "mini";
+      up.textContent = "▲";
+      up.setAttribute("aria-label", t("devset_up"));
+      up.disabled = i === 0;
+      up.addEventListener("click", function () {
+        var q = navPref();
+        if (i === 0) return;
+        var tmp = q[i - 1]; q[i - 1] = q[i]; q[i] = tmp;
+        saveNavPref(q);
+        renderDevSettings();
+      });
+      row.appendChild(up);
+      var dn = document.createElement("button");
+      dn.type = "button";
+      dn.className = "mini";
+      dn.textContent = "▼";
+      dn.setAttribute("aria-label", t("devset_down"));
+      dn.disabled = i === pref.length - 1;
+      dn.addEventListener("click", function () {
+        var q = navPref();
+        if (i >= q.length - 1) return;
+        var tmp = q[i + 1]; q[i + 1] = q[i]; q[i] = tmp;
+        saveNavPref(q);
+        renderDevSettings();
+      });
+      row.appendChild(dn);
+      navc.appendChild(row);
+    });
+  }
+
+  function openDevSettings() {
+    switchTab("devsettings");
+    renderDevSettings();
+  }
+
   function providerPanel() {
     if (activeTab !== "settings") { provReturnTab = activeTab; switchTab("settings"); }
     if (provUnlocked) {
@@ -3570,10 +3834,24 @@ window.dispatchEvent(new Event("oafb-ready"));
       st.i++;
       setTimeout(function () { speakNext(); }, 25);
     };
+    u.onstart = function () {
+      /* Only now is audio actually being produced, so only now does the stop
+         control appear. */
+      if (speakState !== st || st.done) return;
+      st.started = true;
+      markSpeakButtons(true);
+    };
     u.onend = advance;
     u.onerror = function (e) {
       var code = (e && e.error) || "";
       if (code === "interrupted" || code === "canceled") { finishSpeaking(); return; }
+      if (!st.started) {
+        /* The engine refused before making a sound: say so instead of leaving a
+           stop button pretending to play. */
+        finishSpeaking();
+        alert(t("speak_failed") + (code ? " (" + code + ")" : ""));
+        return;
+      }
       advance(); /* skip a chunk the engine refuses rather than going silent */
     };
     /* Watchdog: some Android engines never fire "end" for a chunk. */
@@ -3581,35 +3859,47 @@ window.dispatchEvent(new Event("oafb-ready"));
     try { window.speechSynthesis.speak(u); } catch (e) { advance(); }
   }
 
+  /* Reading a reply aloud.
+     A device can have voices but no Arabic one, and an engine can accept a
+     request and then produce nothing. So the voice is checked before anything
+     starts, the stop control appears only once audio actually begins, and a
+     refusal is reported instead of leaving the UI in a fake playing state. */
   function speakText(text, btn) {
     if (!speechReady()) { alert(t("speak_unsupported")); return; }
     if (speakState && !speakState.done) { stopSpeaking(); return; }
     var chunks = speakChunks(text);
     if (!chunks.length) return;
-    speakState = { queue: chunks, i: 0, timer: null, done: false, btn: btn || null };
-    markSpeakButtons(true);
-    /* On Android the voice list is empty for the first moment after load. */
-    var started = false;
-    var start = function () {
-      if (started) return;
-      started = true;
-      if (!speakState || speakState.done) return;
+    var st = { queue: chunks, i: 0, timer: null, done: false, btn: btn || null, started: false };
+    speakState = st;
+
+    function begin() {
+      if (speakState !== st || st.done) return;
+      var v = pickVoice(chunks[0]);
+      if (!v) {
+        finishSpeaking();
+        alert(hasArabic(chunks[0]) ? t("speak_noarabic") : t("speak_novoices"));
+        return;
+      }
       try { window.speechSynthesis.cancel(); } catch (e) {}
       setTimeout(function () { speakNext(); }, 90);
-    };
-    if (!allVoices().length) {
-      try { window.speechSynthesis.addEventListener("voiceschanged", start); } catch (e) {}
-      setTimeout(start, 700);
+      /* If nothing has started shortly after, the engine is not going to speak. */
       setTimeout(function () {
-        if (!started && !allVoices().length) {
-          started = true;
+        if (speakState === st && !st.done && !st.started) {
           finishSpeaking();
-          alert(t("speak_novoices"));
+          alert(t("speak_failed"));
         }
       }, 2200);
+    }
+
+    if (!allVoices().length) {
+      /* Android fills the voice list a moment after load. */
+      var fired = false;
+      var go = function () { if (fired) return; fired = true; begin(); };
+      try { window.speechSynthesis.addEventListener("voiceschanged", go); } catch (e) {}
+      setTimeout(go, 900);
       return;
     }
-    start();
+    begin();
   }
   function renderVoiceSheet() {
     var box = $("#voiceList");
@@ -3769,12 +4059,17 @@ window.dispatchEvent(new Event("oafb-ready"));
     $$(".nav button").forEach(function (b) {
       b.addEventListener("click", function () {
         var tab = b.getAttribute("data-tab");
-        /* The users screen loads its data when it opens, not when it is shown. */
+        /* The users screen loads its data when it opens, not when it is shown,
+           and in developer mode Settings means the developer settings. */
         if (tab === "users") openUsers();
+        else if (tab === "settings" && devUnlocked) openDevSettings();
         else switchTab(tab);
       });
     });
-    $("#gearBtn").addEventListener("click", function () { switchTab("settings"); });
+    $("#gearBtn").addEventListener("click", function () {
+      if (devUnlocked) openDevSettings();
+      else switchTab("settings");
+    });
     var ec = $("#editCancel");
     if (ec) ec.addEventListener("click", cancelEdit);
     var hs2 = $("#histSearch");
@@ -3797,6 +4092,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#delAccountYes").addEventListener("click", deleteAccount);
     $("#delAccountNo").addEventListener("click", function () { $("#delAccountBar").classList.remove("show"); });
     $("#devEntryBtn").addEventListener("click", openDevSheet);
+    if ($("#devsetBack")) $("#devsetBack").addEventListener("click", function () { switchTab("chat"); });
     $("#devCardBtn").addEventListener("click", openDevSheet);
     $("#presetToggle").addEventListener("click", function () {
       $("#presets").setAttribute("data-touched", "1");
