@@ -1369,16 +1369,15 @@ window.dispatchEvent(new Event("oafb-ready"));
       imgp_title: "مزوّد الصور",
       imgp_poll: "Pollinations (مجاني)",
       imgp_cf: "Cloudflare",
-      imgp_account: "Cloudflare Account ID",
-      imgp_token: "Cloudflare API Token",
+      imgp_worker: "Cloudflare Worker URL",
       imgp_test: "اختبار الاتصال",
       imgp_test_note: "الاختبار بياخد صورة واحدة من حصة اليوم.",
-      imgp_note: "الحساب والتوكن بيتخزنوا على جهازك بس، ومش موجودين في صفحة التطبيق.",
+      imgp_note: "التطبيق بيكلم الواسطة على حسابك، ومفيش توكن متخزن في المتصفح خالص.",
       imgp_ok: "شغال ✓",
       imgp_bad: "مش شغال: ",
       imgp_saved: "اتحفظ ✓",
       img_cf_daily: "خلصت حصة Cloudflare النهاردة (حوالي 57 صورة في اليوم). استنى بكرة، أو اختار Pollinations من إعدادات المطور.",
-      img_cf_auth: "رقم الحساب أو التوكن غلط. راجعهم في إعدادات المطور.",
+      img_cf_auth: "الواسطة رفضت الطلب. راجع صلاحيات التوكن أو رابط الواسطة في إعدادات المطور.",
       img_cf_fail: "Cloudflare رجّع خطأ. جرّب تاني، ولو كرر راجع الإعدادات.",
       img_cf_empty: "Cloudflare رجّع رد فاضي من غير صورة. جرّب تاني.",
       devset_prov_note: "الرابط والمفتاح والموديل وكلمة سر المزوّد كلهم جوه القسم ده، ومحميين بكلمة سر المزوّد.",
@@ -1629,16 +1628,15 @@ window.dispatchEvent(new Event("oafb-ready"));
       imgp_title: "Image provider",
       imgp_poll: "Pollinations (free)",
       imgp_cf: "Cloudflare",
-      imgp_account: "Cloudflare Account ID",
-      imgp_token: "Cloudflare API Token",
+      imgp_worker: "Cloudflare Worker URL",
       imgp_test: "Test connection",
       imgp_test_note: "The test uses one image from today's allowance.",
-      imgp_note: "The account ID and token are stored on your device only, never in the app's page.",
+      imgp_note: "The app calls the worker on your account, and no token is stored in the browser at all.",
       imgp_ok: "Working ✓",
       imgp_bad: "Not working: ",
       imgp_saved: "Saved ✓",
       img_cf_daily: "Today's Cloudflare allowance is used up (about 57 images a day). Wait until tomorrow, or pick Pollinations in the developer settings.",
-      img_cf_auth: "The account ID or the token is wrong. Check them in the developer settings.",
+      img_cf_auth: "The worker refused the request. Check the token permissions or the worker URL in the developer settings.",
       img_cf_fail: "Cloudflare returned an error. Try again, and check the settings if it repeats.",
       img_cf_empty: "Cloudflare returned an empty response with no image. Try again.",
       devset_prov_note: "The address, the key, the model and the provider password all live in that section, behind the provider password.",
@@ -2796,48 +2794,49 @@ window.dispatchEvent(new Event("oafb-ready"));
      download is a real file. */
   var IMG_ENDPOINT = "https://image.pollinations.ai/prompt/";
   var LS_IMGPROV = "omarai.imgprov.v1";
-  var CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-  var imgProv = { provider: "pollinations", account: "", token: "" };
+  /* Cloudflare's own API sends no CORS headers, so a page cannot call it. The
+     app talks to a small worker on the owner's account instead: the token stays
+     there and never sits in this browser. */
+  var CF_WORKER_DEFAULT = "https://omar-ai-img.omarai.workers.dev";
+  var imgProv = { provider: "pollinations", worker: CF_WORKER_DEFAULT };
   try {
     var ip = readJSON(LS_IMGPROV, null);
     if (ip && typeof ip === "object") {
       imgProv.provider = ip.provider === "cloudflare" ? "cloudflare" : "pollinations";
-      imgProv.account = String(ip.account || "");
-      imgProv.token = String(ip.token || "");
+      imgProv.worker = String(ip.worker || CF_WORKER_DEFAULT);
+      /* An older build stored the account ID and the token here. Drop them. */
+      if (ip.account || ip.token) {
+        try { writeJSON(LS_IMGPROV, { provider: imgProv.provider, worker: imgProv.worker }); } catch (e) {}
+      }
     }
   } catch (e) {}
   function saveImgProv() {
     try { writeJSON(LS_IMGPROV, imgProv); } catch (e) {}
   }
   function cfReady() {
-    return imgProv.provider === "cloudflare" && !!imgProv.account.trim() && !!imgProv.token.trim();
+    return imgProv.provider === "cloudflare" && /^https:\/\//i.test(String(imgProv.worker || "").trim());
   }
 
-  /* Cloudflare Workers AI, FLUX.1 schnell: one POST, the picture comes back as
-     base64 in the JSON body. The daily allowance answers 429 with code 3036, and
-     a bad token answers 401, so each gets its own plain message. */
+  /* The worker takes {prompt, steps} and answers {image: "<base64 jpeg>"}; it
+     returns CORS headers, so the page can call it. Its own failure comes back as
+     {error: "..."} with a 500, and that text is shown rather than swallowed. */
   function cfImage(prompt, steps) {
-    var url = "https://api.cloudflare.com/client/v4/accounts/" +
-      encodeURIComponent(imgProv.account.trim()) + "/ai/run/" + CF_MODEL;
+    var url = String(imgProv.worker || "").trim();
+    if (!/^https:\/\//i.test(url)) return Promise.reject(new Error("CF_URL"));
     return fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + imgProv.token.trim()
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: String(prompt || "").slice(0, 2000), steps: steps || 6 })
     }).then(function (res) {
       return res.text().then(function (txt) {
         var j = null;
         try { j = JSON.parse(txt); } catch (e) {}
-        var errs = (j && j.errors) || [];
-        var code = errs[0] && errs[0].code;
-        if (res.status === 429 || code === 3036) throw new Error("CF_DAILY");
-        if (res.status === 401 || res.status === 403) throw new Error("CF_AUTH");
-        if (!res.ok || (j && j.success === false)) throw new Error("CF_FAIL");
-        var out = j && j.result;
-        var b64 = typeof out === "string" ? out : (out && (out.image || out.b64_json)) || "";
-        if (!b64) throw new Error("CF_EMPTY");
+        var b64 = (j && (j.image || (j.result && j.result.image))) || "";
+        if (!res.ok || !b64) {
+          var err = new Error(res.status === 429 ? "CF_DAILY" : "CF_FAIL");
+          err.detail = (j && (j.error || (j.errors && j.errors[0] && j.errors[0].message))) || ("HTTP " + res.status);
+          throw err;
+        }
         return "data:image/jpeg;base64," + b64;
       });
     });
@@ -2846,9 +2845,9 @@ window.dispatchEvent(new Event("oafb-ready"));
   function cfErrorText(err) {
     var m = String((err && err.message) || "");
     if (m === "CF_DAILY") return t("img_cf_daily");
-    if (m === "CF_AUTH") return t("img_cf_auth");
-    if (m === "CF_EMPTY") return t("img_cf_empty");
-    return t("img_cf_fail");
+    if (m === "CF_URL") return t("img_cf_fail");
+    var d = err && err.detail ? String(err.detail).slice(0, 160) : "";
+    return t("img_cf_fail") + (d ? " (" + d + ")" : "");
   }
   var IMG_TIMEOUT_MS = 120000;
   var imgBusy = false;
@@ -3822,8 +3821,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     host.appendChild(seg);
 
     if (imgProv.provider === "cloudflare") {
-      host.appendChild(devsetField("cfAccount", t("imgp_account"), "text", imgProv.account));
-      host.appendChild(devsetField("cfToken", t("imgp_token"), "password", imgProv.token));
+      host.appendChild(devsetField("cfWorker", t("imgp_worker"), "url", imgProv.worker));
       var st = document.createElement("div");
       st.className = "status";
       st.id = "cfStatus";
@@ -3835,8 +3833,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       save.className = "btn primary grow";
       save.textContent = t("save");
       save.addEventListener("click", function () {
-        imgProv.account = $("#cfAccount").value.trim();
-        imgProv.token = $("#cfToken").value.trim();
+        imgProv.worker = $("#cfWorker").value.trim() || CF_WORKER_DEFAULT;
         saveImgProv();
         st.className = "status show ok";
         st.textContent = t("imgp_saved");
@@ -3847,8 +3844,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       test.className = "btn grow";
       test.textContent = t("imgp_test");
       test.addEventListener("click", function () {
-        imgProv.account = $("#cfAccount").value.trim();
-        imgProv.token = $("#cfToken").value.trim();
+        imgProv.worker = $("#cfWorker").value.trim() || CF_WORKER_DEFAULT;
         saveImgProv();
         st.className = "status show wait";
         st.textContent = t("testing");
