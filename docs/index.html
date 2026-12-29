@@ -1595,8 +1595,34 @@ textarea#input::placeholder { color: #6b7890; }
      ones, so an Arabic prompt is turned into a short English prompt with one
      small model call when a key is available. */
   function hasArabic(text) { return /[\u0600-\u06FF]/.test(String(text || "")); }
+  function cleanPrompt(txt) {
+    var t2 = String(txt || "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+    return t2.length > 2 && t2.length < 400 ? t2 : "";
+  }
+  /* Keyless translator, so an Arabic description still becomes an English image
+     prompt for someone who has not saved a key yet. */
+  function keylessTranslate(prompt, done) {
+    fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai",
+        stream: false,
+        messages: [
+          { role: "system", content: "Turn the user's image description into one short English image prompt. Output only the English prompt, no quotes, no explanation." },
+          { role: "user", content: prompt }
+        ]
+      })
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var ch = j && j.choices && j.choices[0];
+        done(cleanPrompt(ch && ch.message && ch.message.content) || prompt);
+      })
+      .catch(function () { done(prompt); });
+  }
   function englishImagePrompt(prompt, done) {
-    if (!hasArabic(prompt) || !hasKey()) { done(prompt); return; }
+    if (!hasArabic(prompt)) { done(prompt); return; }
+    if (!hasKey()) { keylessTranslate(prompt, done); return; }
     var body = {
       model: settings.model,
       messages: [
@@ -1614,10 +1640,11 @@ textarea#input::placeholder { color: #6b7890; }
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (j) {
         var ch = j && j.choices && j.choices[0];
-        var txt = String((ch && ch.message && ch.message.content) || "").replace(/^["'\s]+|["'\s]+$/g, "").trim();
-        done(txt.length > 2 && txt.length < 400 ? txt : prompt);
+        var txt = cleanPrompt(ch && ch.message && ch.message.content);
+        if (txt) done(txt);
+        else keylessTranslate(prompt, done);
       })
-      .catch(function () { done(prompt); });
+      .catch(function () { keylessTranslate(prompt, done); });
   }
 
   function drawImageInto(box, list, prompt, save) {
