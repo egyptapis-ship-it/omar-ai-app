@@ -3284,6 +3284,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#setPanelBody").innerHTML = "";
     $("#setPanel").classList.add("hidden");
     $("#setList").classList.remove("hidden");
+    if (provReturnTab) { var back = provReturnTab; provReturnTab = null; switchTab(back); }
   }
   function pwStatus(kind, msg) {
     var st = $("#pwStatus");
@@ -3392,7 +3393,12 @@ window.dispatchEvent(new Event("oafb-ready"));
     return wrap;
   }
 
+  /* The panel markup lives in the Settings screen, so opening it from the
+     developer area first shows that screen underneath; closing returns to where
+     he came from. */
+  var provReturnTab = null;
   function providerPanel() {
+    if (activeTab !== "settings") { provReturnTab = activeTab; switchTab("settings"); }
     if (provUnlocked) {
       openPanel(t("prov_row"), $("#provBody"));
       $("#setPanelBody").appendChild(provChangeForm());
