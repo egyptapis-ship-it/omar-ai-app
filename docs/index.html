@@ -1640,6 +1640,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       speak_novoices: "مفيش صوت متاح على الجهاز أصلًا، فمش هينفع أقرا الرد بصوت. نزّل محرك صوت (Google Text-to-Speech) من إعدادات الجهاز وجرّب تاني.",
       speak_noarabic: "مفيش صوت عربي متاح على الجهاز، فمش هينفع أقرا الرد العربي بصوت. نزّل صوت عربي من إعدادات الجهاز (Google Text-to-Speech) وجرّب تاني.",
       voice_diag: "الأصوات المتاحة: %n — عربي: %a",
+      voice_hint: "مفيش صوت عربي على الجهاز: نزّل صوت عربي من إعدادات الصوت في الموبايل، أو اختار صوت عربي من اللستة اللي تحت.",
       voice_diag_pick: "الصوت المستخدم: %v",
       yes: "نعم",
       no: "لا",
@@ -1932,6 +1933,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       speak_novoices: "There is no voice at all on this device, so it cannot read a reply aloud. Install a speech engine (Google Text-to-Speech) and try again.",
       speak_noarabic: "There is no Arabic voice on this device, so it cannot read an Arabic reply aloud. Install an Arabic voice (Google Text-to-Speech) and try again.",
       voice_diag: "Voices available: %n — Arabic: %a",
+      voice_hint: "No Arabic voice here: install one in the phone's text-to-speech settings, or pick an Arabic voice from the list below.",
       voice_diag_pick: "Voice in use: %v",
       yes: "yes",
       no: "no",
@@ -4538,7 +4540,8 @@ window.dispatchEvent(new Event("oafb-ready"));
     var n = voiceCount(), a = arabicCount();
     var line = t("voice_diag").replace("%n", String(n)).replace("%a", a ? t("yes") : t("no"));
     var pick = pickVoice("\u0639\u0631\u0628\u064a");
-    if (pick) line += "\n" + t("voice_diag_pick").replace("%v", pick.name + " (" + (pick.lang || "?") + ")");
+    if (a === 0) line += "\n" + t("voice_hint");
+    else if (pick) line += "\n" + t("voice_diag_pick").replace("%v", pick.name + " (" + (pick.lang || "?") + ")");
     if (msg) line += "\n" + msg;
     el.textContent = line;
     el.style.whiteSpace = "pre-wrap";
