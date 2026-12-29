@@ -1366,6 +1366,21 @@ window.dispatchEvent(new Event("oafb-ready"));
       devset_mismatch: "الكلمتين مش زي بعض.",
       devset_wrong: "كلمة سر المطور الحالية غلط.",
       devset_prov: "المزوّد والمفتاح",
+      imgp_title: "مزوّد الصور",
+      imgp_poll: "Pollinations (مجاني)",
+      imgp_cf: "Cloudflare",
+      imgp_account: "Cloudflare Account ID",
+      imgp_token: "Cloudflare API Token",
+      imgp_test: "اختبار الاتصال",
+      imgp_test_note: "الاختبار بياخد صورة واحدة من حصة اليوم.",
+      imgp_note: "الحساب والتوكن بيتخزنوا على جهازك بس، ومش موجودين في صفحة التطبيق.",
+      imgp_ok: "شغال ✓",
+      imgp_bad: "مش شغال: ",
+      imgp_saved: "اتحفظ ✓",
+      img_cf_daily: "خلصت حصة Cloudflare النهاردة (حوالي 57 صورة في اليوم). استنى بكرة، أو اختار Pollinations من إعدادات المطور.",
+      img_cf_auth: "رقم الحساب أو التوكن غلط. راجعهم في إعدادات المطور.",
+      img_cf_fail: "Cloudflare رجّع خطأ. جرّب تاني، ولو كرر راجع الإعدادات.",
+      img_cf_empty: "Cloudflare رجّع رد فاضي من غير صورة. جرّب تاني.",
       devset_prov_note: "الرابط والمفتاح والموديل وكلمة سر المزوّد كلهم جوه القسم ده، ومحميين بكلمة سر المزوّد.",
       devset_open_prov: "افتح المزوّد والمفتاح",
       devset_nav: "أزرار الشريط السفلي",
@@ -1611,6 +1626,21 @@ window.dispatchEvent(new Event("oafb-ready"));
       devset_mismatch: "The two passwords do not match.",
       devset_wrong: "The current developer password is wrong.",
       devset_prov: "Provider and key",
+      imgp_title: "Image provider",
+      imgp_poll: "Pollinations (free)",
+      imgp_cf: "Cloudflare",
+      imgp_account: "Cloudflare Account ID",
+      imgp_token: "Cloudflare API Token",
+      imgp_test: "Test connection",
+      imgp_test_note: "The test uses one image from today's allowance.",
+      imgp_note: "The account ID and token are stored on your device only, never in the app's page.",
+      imgp_ok: "Working ✓",
+      imgp_bad: "Not working: ",
+      imgp_saved: "Saved ✓",
+      img_cf_daily: "Today's Cloudflare allowance is used up (about 57 images a day). Wait until tomorrow, or pick Pollinations in the developer settings.",
+      img_cf_auth: "The account ID or the token is wrong. Check them in the developer settings.",
+      img_cf_fail: "Cloudflare returned an error. Try again, and check the settings if it repeats.",
+      img_cf_empty: "Cloudflare returned an empty response with no image. Try again.",
       devset_prov_note: "The address, the key, the model and the provider password all live in that section, behind the provider password.",
       devset_open_prov: "Open provider and key",
       devset_nav: "Bottom bar buttons",
@@ -2765,6 +2795,61 @@ window.dispatchEvent(new Event("oafb-ready"));
      explained (the free tier allows one image every 45 seconds), and so the
      download is a real file. */
   var IMG_ENDPOINT = "https://image.pollinations.ai/prompt/";
+  var LS_IMGPROV = "omarai.imgprov.v1";
+  var CF_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+  var imgProv = { provider: "pollinations", account: "", token: "" };
+  try {
+    var ip = readJSON(LS_IMGPROV, null);
+    if (ip && typeof ip === "object") {
+      imgProv.provider = ip.provider === "cloudflare" ? "cloudflare" : "pollinations";
+      imgProv.account = String(ip.account || "");
+      imgProv.token = String(ip.token || "");
+    }
+  } catch (e) {}
+  function saveImgProv() {
+    try { writeJSON(LS_IMGPROV, imgProv); } catch (e) {}
+  }
+  function cfReady() {
+    return imgProv.provider === "cloudflare" && !!imgProv.account.trim() && !!imgProv.token.trim();
+  }
+
+  /* Cloudflare Workers AI, FLUX.1 schnell: one POST, the picture comes back as
+     base64 in the JSON body. The daily allowance answers 429 with code 3036, and
+     a bad token answers 401, so each gets its own plain message. */
+  function cfImage(prompt, steps) {
+    var url = "https://api.cloudflare.com/client/v4/accounts/" +
+      encodeURIComponent(imgProv.account.trim()) + "/ai/run/" + CF_MODEL;
+    return fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + imgProv.token.trim()
+      },
+      body: JSON.stringify({ prompt: String(prompt || "").slice(0, 2000), steps: steps || 6 })
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var j = null;
+        try { j = JSON.parse(txt); } catch (e) {}
+        var errs = (j && j.errors) || [];
+        var code = errs[0] && errs[0].code;
+        if (res.status === 429 || code === 3036) throw new Error("CF_DAILY");
+        if (res.status === 401 || res.status === 403) throw new Error("CF_AUTH");
+        if (!res.ok || (j && j.success === false)) throw new Error("CF_FAIL");
+        var out = j && j.result;
+        var b64 = typeof out === "string" ? out : (out && (out.image || out.b64_json)) || "";
+        if (!b64) throw new Error("CF_EMPTY");
+        return "data:image/jpeg;base64," + b64;
+      });
+    });
+  }
+
+  function cfErrorText(err) {
+    var m = String((err && err.message) || "");
+    if (m === "CF_DAILY") return t("img_cf_daily");
+    if (m === "CF_AUTH") return t("img_cf_auth");
+    if (m === "CF_EMPTY") return t("img_cf_empty");
+    return t("img_cf_fail");
+  }
   var IMG_TIMEOUT_MS = 120000;
   var imgBusy = false;
   var imgBlobUrl = null;
@@ -2940,6 +3025,27 @@ window.dispatchEvent(new Event("oafb-ready"));
       .catch(function () { keylessTranslate(prompt, done); });
   }
 
+  /* A data URL from Cloudflare is around a megabyte; the chat keeps its pictures
+     in localStorage, so they are re-encoded at 768px before being stored. */
+  function shrinkImage(dataUrl, max, cb) {
+    try {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var w = im.width, h = im.height;
+          var sc = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * sc);
+          c.height = Math.round(h * sc);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", 0.85));
+        } catch (e) { cb(dataUrl); }
+      };
+      im.onerror = function () { cb(dataUrl); };
+      im.src = dataUrl;
+    } catch (e) { cb(dataUrl); }
+  }
+
   function downloadUrl(url) {
     fetch(url, { mode: "cors" }).then(function (r) { return r.blob(); }).then(function (blob) {
       var obj = URL.createObjectURL(blob);
@@ -3022,51 +3128,77 @@ window.dispatchEvent(new Event("oafb-ready"));
 
     englishImagePrompt(prompt, function (english) {
       english = english + imageQualityBoost(prompt);
-      var models = ["sana", "sana", "sana", "sana"];
-      var i = 0;
-      var lastUrl = "";
-      function attempt() {
-        if (i >= models.length) { fail(); return; }
-        var url = buildImageUrl(english, models[i++]);
-        lastUrl = url;
-        loadImage(url, 90000).then(function (im) {
-          b.innerHTML = "";
-          if (opts.note) {
-            var nt = document.createElement("div");
-            nt.className = "img-note";
-            nt.textContent = opts.note;
-            b.appendChild(nt);
-          }
+
+      function paint(url, im) {
+        b.innerHTML = "";
+        if (opts.note) {
+          var nt = document.createElement("div");
+          nt.className = "img-note";
+          nt.textContent = opts.note;
+          b.appendChild(nt);
+        }
+        if (im) {
           im.className = "gen";
           im.alt = prompt;
           b.appendChild(im);
-          var dl = document.createElement("button");
-          dl.className = "mini";
-          dl.type = "button";
-          dl.textContent = t("img_download");
-          dl.addEventListener("click", function () { downloadUrl(url); });
-          b.appendChild(dl);
-          list.push({ role: "assistant", text: t("img_ready") + " - " + prompt, img: url, imgPrompt: prompt });
-          save();
-          scrollBottom();
-        }).catch(function () {
-          if (i < models.length) setTimeout(attempt, 1500);
-          else fail();
-        });
-      }
-      function fail() {
-        node.classList.add("err");
-        b.textContent = t("img_fail");
+        } else {
+          var pic = document.createElement("img");
+          pic.className = "gen";
+          pic.alt = prompt;
+          pic.src = url;
+          b.appendChild(pic);
+        }
+        var dl = document.createElement("button");
+        dl.className = "mini";
+        dl.type = "button";
+        dl.textContent = t("img_download");
+        dl.addEventListener("click", function () { downloadUrl(url); });
+        b.appendChild(dl);
+        list.push({ role: "assistant", text: t("img_ready") + " - " + prompt, img: url, imgPrompt: prompt });
+        save();
         scrollBottom();
-        fetch(lastUrl, { mode: "cors" }).then(function (res) {
-          if (res.status === 402 || res.status === 429) {
-            var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
-            b.textContent = t("img_rate").replace("%s", wait > 0 ? wait : 45);
-            scrollBottom();
-          }
-        }).catch(function () {});
       }
-      attempt();
+      function failWith(msg) {
+        node.classList.add("err");
+        b.textContent = msg || t("img_fail");
+        scrollBottom();
+      }
+      function pollinationsAttempt() {
+        var models = ["sana", "sana", "sana", "sana"];
+        var i = 0;
+        var lastUrl = "";
+        function attempt() {
+          if (i >= models.length) { fail(); return; }
+          var url = buildImageUrl(english, models[i++]);
+          lastUrl = url;
+          loadImage(url, 90000).then(function (im) { paint(url, im); }).catch(function () {
+            if (i < models.length) setTimeout(attempt, 1500);
+            else fail();
+          });
+        }
+        function fail() {
+          node.classList.add("err");
+          b.textContent = t("img_fail");
+          scrollBottom();
+          fetch(lastUrl, { mode: "cors" }).then(function (res) {
+            if (res.status === 402 || res.status === 429) {
+              var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
+              b.textContent = t("img_rate").replace("%s", wait > 0 ? wait : 45);
+              scrollBottom();
+            }
+          }).catch(function () {});
+        }
+        attempt();
+      }
+      if (cfReady()) {
+        cfImage(english, 6).then(function (dataUrl) {
+          /* Stored in the chat, so it is kept small: a full-size base64 would
+             eat the browser's storage in a few pictures. */
+          shrinkImage(dataUrl, 768, function (small) { paint(small, null); });
+        }).catch(function (err) { failWith(cfErrorText(err)); });
+      } else {
+        pollinationsAttempt();
+      }
     });
   }
 
@@ -3661,10 +3793,95 @@ window.dispatchEvent(new Event("oafb-ready"));
     renderDevSettings();
   }
 
+  /* The image provider choice lives in the developer provider section. Nothing
+     here is written into the page: the account ID and token are the owner's, and
+     they stay in this browser. */
+  function renderImageProvider() {
+    var host = $("#imgProvHost");
+    if (!host) return;
+    host.innerHTML = "";
+    var h = document.createElement("h3");
+    h.className = "prov-h";
+    h.textContent = t("imgp_title");
+    host.appendChild(h);
+
+    var seg = document.createElement("div");
+    seg.className = "presets";
+    [["pollinations", t("imgp_poll")], ["cloudflare", t("imgp_cf")]].forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset" + (imgProv.provider === p[0] ? " on" : "");
+      b.textContent = p[1];
+      b.addEventListener("click", function () {
+        imgProv.provider = p[0];
+        saveImgProv();
+        renderImageProvider();
+      });
+      seg.appendChild(b);
+    });
+    host.appendChild(seg);
+
+    if (imgProv.provider === "cloudflare") {
+      host.appendChild(devsetField("cfAccount", t("imgp_account"), "text", imgProv.account));
+      host.appendChild(devsetField("cfToken", t("imgp_token"), "password", imgProv.token));
+      var st = document.createElement("div");
+      st.className = "status";
+      st.id = "cfStatus";
+      host.appendChild(st);
+      var btns = document.createElement("div");
+      btns.className = "btns";
+      var save = document.createElement("button");
+      save.type = "button";
+      save.className = "btn primary grow";
+      save.textContent = t("save");
+      save.addEventListener("click", function () {
+        imgProv.account = $("#cfAccount").value.trim();
+        imgProv.token = $("#cfToken").value.trim();
+        saveImgProv();
+        st.className = "status show ok";
+        st.textContent = t("imgp_saved");
+      });
+      btns.appendChild(save);
+      var test = document.createElement("button");
+      test.type = "button";
+      test.className = "btn grow";
+      test.textContent = t("imgp_test");
+      test.addEventListener("click", function () {
+        imgProv.account = $("#cfAccount").value.trim();
+        imgProv.token = $("#cfToken").value.trim();
+        saveImgProv();
+        st.className = "status show wait";
+        st.textContent = t("testing");
+        cfImage("a red apple on a wooden table", 4).then(function () {
+          st.className = "status show ok";
+          st.textContent = t("imgp_ok");
+        }).catch(function (err) {
+          st.className = "status show bad";
+          st.textContent = t("imgp_bad") + cfErrorText(err);
+        });
+      });
+      btns.appendChild(test);
+      host.appendChild(btns);
+      var note = document.createElement("p");
+      note.className = "note";
+      note.textContent = t("imgp_test_note") + " " + t("imgp_note");
+      host.appendChild(note);
+    } else {
+      var pn = document.createElement("p");
+      pn.className = "note";
+      pn.textContent = t("imgp_note");
+      host.appendChild(pn);
+    }
+  }
+
   function providerPanel() {
     if (activeTab !== "settings") { provReturnTab = activeTab; switchTab("settings"); }
     if (provUnlocked) {
       openPanel(t("prov_row"), $("#provBody"));
+      var ipHost = document.createElement("div");
+      ipHost.id = "imgProvHost";
+      $("#setPanelBody").appendChild(ipHost);
+      renderImageProvider();
       $("#setPanelBody").appendChild(provChangeForm());
       return;
     }
