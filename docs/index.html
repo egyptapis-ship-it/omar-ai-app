@@ -563,6 +563,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       dev_banner: "وضع المطور",
       dev_banner_sub: "مسجّل دخول كـ Omar. الشات ده من غير القيود العادية، والشات العادي زي ما هو.",
       dev_empty: "شات المطور. اكتب أي حاجة، أو اكتب وصف صورة ودوس 🎨.",
+      dev_answer: "أنا Omar AI، والتطبيق ده من تطوير وصناعة عمر مسعد محمد، وهو صاحب التطبيق. عنده 17 سنة، والتواصل معاه على 01070111316.",
       dev_ph: "اكتب للمطور…",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
@@ -622,6 +623,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       dev_banner: "Developer mode",
       dev_banner_sub: "Logged in as Omar. This chat runs without the normal limits; the normal chat is unchanged.",
       dev_empty: "Developer chat. Type anything, or describe an image and press 🎨.",
+      dev_answer: "I'm Omar AI, and this app is built and owned by Omar Mosaad Mohamed (عمر مسعد محمد). He is 17 years old, and the contact number is 01070111316.",
       dev_ph: "Message the developer chat…",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
@@ -1075,6 +1077,10 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
   function ask(q) {
     var text = String(q || "").trim();
     if (!text || busy) return;
+    var facts = devFactsReply(text);
+    if (facts) { sayLocally($("#messages"), chat, text, saveChat); return; }
+    var wantImage = imagePromptFrom(text);
+    if (wantImage) { $("#input").value = ""; autosize(); drawImageInto($("#messages"), chat, wantImage, saveChat); return; }
     if (!hasKey()) { switchTab("settings"); showStatus("wait", t("key_needed")); return; }
     $("#input").value = "";
     autosize();
@@ -1097,6 +1103,37 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       if (err) { node.classList.add("err"); }
     });
   }
+  /* Questions about who made the app are answered from the app itself, so the
+     answer is the same facts on every provider instead of whatever a model
+     invents. */
+  var DEV_QUESTIONS = [
+    "مين مطورك", "مين المطور", "مين مطور التطبيق", "مطور التطبيق", "مين صاحب التطبيق", "صاحب التطبيق",
+    "مين عملك", "مين عاملك", "مين برمجك", "مين طورك", "مين اللي عملك", "مين اللي عمل التطبيق",
+    "مين صنعك", "مين صانع التطبيق", "مين اللي عامل التطبيق", "اسم المطور",
+    "who made you", "who built you", "who created you", "who developed you", "who owns this app",
+    "who is the developer", "who's the developer", "who is the owner", "your developer", "your creator",
+    "who made this app", "who built this app", "who is behind this app"
+  ];
+  function devFactsReply(text) {
+    var s = String(text || "").toLowerCase();
+    for (var i = 0; i < DEV_QUESTIONS.length; i++) {
+      if (s.indexOf(DEV_QUESTIONS[i]) >= 0) return t("dev_answer");
+    }
+    return "";
+  }
+  function sayLocally(box, list, text, onDone) {
+    var es = box.querySelector(".empty-state");
+    if (es) es.remove();
+    box.appendChild(bubbleNode("user", text));
+    list.push({ role: "user", text: text });
+    var node = bubbleNode("assistant", t("dev_answer"));
+    node.appendChild(actionsFor(t("dev_answer")));
+    box.appendChild(node);
+    list.push({ role: "assistant", text: t("dev_answer") });
+    if (onDone) onDone();
+    scrollBottom();
+  }
+
   function sendCurrent() {
     if (activeTab === "dev") askDev($("#input").value);
     else ask($("#input").value);
@@ -1237,6 +1274,81 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     a.remove();
   }
 
+  /* Image requests typed in a chat are drawn by the image generator instead of
+     being sent to the chat model, which would just refuse. */
+  var IMG_TRIGGERS = [
+    "ارسملي", "ارسم لي", "ارسم", "اعمللي صورة", "اعمل لي صورة", "اعمل صورة", "صور لي", "صورة لي",
+    "ولّد صورة", "ولد صورة", "توليد صورة", "رسمة", "عايز صورة", "عاوز صورة",
+    "draw me", "draw a", "draw an", "draw", "generate an image", "generate a picture", "create an image",
+    "make an image", "make a picture", "image of", "picture of", "paint me"
+  ];
+  function imagePromptFrom(text) {
+    var s = String(text || "").trim();
+    var low = s.toLowerCase();
+    for (var i = 0; i < IMG_TRIGGERS.length; i++) {
+      var k = IMG_TRIGGERS[i];
+      var at = low.indexOf(k);
+      if (at < 0) continue;
+      var rest = s.slice(at + k.length).replace(/^[:\s،,.\-]+/, "").trim();
+      return rest || s;
+    }
+    return "";
+  }
+
+  function drawImageInto(box, list, prompt, save) {
+    var es = box.querySelector(".empty-state");
+    if (es) es.remove();
+    box.appendChild(bubbleNode("user", "🖼 " + prompt));
+    list.push({ role: "user", text: "🖼 " + prompt });
+    save();
+    var node = bubbleNode("assistant", "");
+    var b = node.querySelector(".bubble");
+    b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    box.appendChild(node);
+    scrollBottom();
+    fetch(buildImageUrl(prompt), { mode: "cors", cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) {
+          var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
+          if (res.status === 402 || res.status === 429) throw new Error("RATE:" + (wait > 0 ? wait : 45));
+          throw new Error("HTTP " + res.status);
+        }
+        return res.blob();
+      })
+      .then(function (blob) {
+        if (!blob || !blob.size) throw new Error("EMPTY_IMAGE");
+        var obj = URL.createObjectURL(blob);
+        b.innerHTML = "";
+        var im = document.createElement("img");
+        im.className = "gen";
+        im.alt = prompt;
+        im.src = obj;
+        b.appendChild(im);
+        var dl = document.createElement("button");
+        dl.className = "mini";
+        dl.type = "button";
+        dl.textContent = t("img_download");
+        dl.addEventListener("click", function () {
+          var a = document.createElement("a");
+          a.href = obj;
+          a.download = "omar-ai-" + Date.now() + ".jpg";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+        b.appendChild(dl);
+        list.push({ role: "assistant", text: t("img_ready") + " — " + prompt });
+        save();
+        scrollBottom();
+      })
+      .catch(function (err) {
+        var m = String((err && err.message) || "");
+        node.classList.add("err");
+        b.textContent = m.indexOf("RATE:") === 0 ? t("img_rate").replace("%s", m.slice(5)) : t("img_fail");
+        scrollBottom();
+      });
+  }
+
   /* ---------------- developer login & developer chat ----------------
      A local switch, not real security: what is typed is hashed with SHA-256 in
      the browser and compared to a digest, so no plaintext password sits in the
@@ -1348,6 +1460,8 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
   function askDev(q) {
     var text = String(q || "").trim();
     if (!text || busy || !devUnlocked) return;
+    var facts = devFactsReply(text);
+    if (facts) { sayLocally($("#devMessages"), devChat, text, saveDevChat); return; }
     $("#input").value = "";
     autosize();
     var es = $("#devMessages .empty-state");
@@ -1390,57 +1504,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     if (!prompt) { $("#input").focus(); return; }
     $("#input").value = "";
     autosize();
-    var es = $("#devMessages .empty-state");
-    if (es) es.remove();
-    $("#devMessages").appendChild(bubbleNode("user", "🖼 " + prompt));
-    devChat.push({ role: "user", text: "🖼 " + prompt });
-    saveDevChat();
-    var node = bubbleNode("assistant", "");
-    var b = node.querySelector(".bubble");
-    b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
-    $("#devMessages").appendChild(node);
-    scrollBottom();
-    fetch(buildImageUrl(prompt), { mode: "cors", cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) {
-          var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
-          if (res.status === 402 || res.status === 429) throw new Error("RATE:" + (wait > 0 ? wait : 45));
-          throw new Error("HTTP " + res.status);
-        }
-        return res.blob();
-      })
-      .then(function (blob) {
-        if (!blob || !blob.size) throw new Error("EMPTY_IMAGE");
-        var obj = URL.createObjectURL(blob);
-        b.innerHTML = "";
-        var im = document.createElement("img");
-        im.className = "gen";
-        im.alt = prompt;
-        im.src = obj;
-        b.appendChild(im);
-        var dl = document.createElement("button");
-        dl.className = "mini";
-        dl.type = "button";
-        dl.textContent = t("img_download");
-        dl.addEventListener("click", function () {
-          var a = document.createElement("a");
-          a.href = obj;
-          a.download = "omar-ai-" + Date.now() + ".jpg";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        });
-        b.appendChild(dl);
-        devChat.push({ role: "assistant", text: t("img_ready") + " — " + prompt });
-        saveDevChat();
-        scrollBottom();
-      })
-      .catch(function (err) {
-        var m = String((err && err.message) || "");
-        node.classList.add("err");
-        b.textContent = m.indexOf("RATE:") === 0 ? t("img_rate").replace("%s", m.slice(5)) : t("img_fail");
-        scrollBottom();
-      });
+    drawImageInto($("#devMessages"), devChat, prompt, saveDevChat);
   }
 
   /* ---------------- settings ---------------- */
