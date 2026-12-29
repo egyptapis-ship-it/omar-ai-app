@@ -477,7 +477,27 @@ h1 { font-size: 17px; letter-spacing: -.01em; }
 .msg.user .bubble { padding: 11px 15px; box-shadow: 0 6px 18px rgba(34,211,238,.08); }
 .msg-actions { margin-top: 2px; opacity: .75; transition: opacity .15s var(--ease); }
 .msg:hover .msg-actions { opacity: 1; }
-.bubble img.gen { margin-top: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.bubble img.gen {
+  display: block; width: 100%; max-width: 100%; height: auto; max-height: none;
+  object-fit: contain; margin-top: 10px; border-radius: 14px;
+  border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  cursor: zoom-in;
+}
+.dev img.gen { height: auto; max-height: none; object-fit: contain; cursor: zoom-in; }
+.imgview {
+  position: fixed; inset: 0; z-index: 95; background: rgba(4,8,16,.96);
+  display: flex; align-items: center; justify-content: center; padding: 10px;
+}
+.imgview.hidden { display: none; }
+.imgview img {
+  width: auto; height: auto; max-width: 100%; max-height: 100%;
+  object-fit: contain; border-radius: 10px;
+}
+.imgview-x {
+  position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px;
+  border-radius: 50%; background: rgba(255,255,255,.14); color: #fff;
+  border: 1px solid rgba(255,255,255,.25); font-size: 16px; line-height: 1;
+}
 .chat-tools { padding: 4px 16px 0; gap: 6px; }
 .chat-tools .icon-btn { width: 32px; height: 32px; opacity: .65; background: transparent; border-color: transparent; transition: opacity .15s var(--ease), background .15s var(--ease); }
 .chat-tools .icon-btn:hover { opacity: 1; background: var(--card); }
@@ -1071,6 +1091,10 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
   </div>
 </div>
 
+<div id="imgView" class="imgview hidden" role="dialog" aria-modal="true">
+  <img id="imgViewImg" alt="" />
+  <button class="imgview-x" id="imgViewClose" type="button" aria-label="close">✕</button>
+</div>
 <div id="voiceSheet" class="sheet hidden">
   <div class="sheet-card">
     <h3 data-i18n="voice_title"></h3>
@@ -3045,6 +3069,19 @@ window.dispatchEvent(new Event("oafb-ready"));
     } catch (e) { cb(dataUrl); }
   }
 
+  /* Tapping a generated picture opens it whole, at the size the screen allows. */
+  function openImageView(url) {
+    var v = $("#imgView");
+    var im = $("#imgViewImg");
+    if (!v || !im || !url) return;
+    im.src = url;
+    v.classList.remove("hidden");
+  }
+  function closeImageView() {
+    var v = $("#imgView");
+    if (v) v.classList.add("hidden");
+  }
+
   function downloadUrl(url) {
     fetch(url, { mode: "cors" }).then(function (r) { return r.blob(); }).then(function (blob) {
       var obj = URL.createObjectURL(blob);
@@ -3065,6 +3102,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     im.alt = alt || prompt || "Omar AI";
     im.src = url;
     frag.appendChild(im);
+    im.addEventListener("click", function () { openImageView(url); });
     var dl = document.createElement("button");
     dl.className = "mini";
     dl.type = "button";
@@ -3139,12 +3177,14 @@ window.dispatchEvent(new Event("oafb-ready"));
         if (im) {
           im.className = "gen";
           im.alt = prompt;
+          im.addEventListener("click", function () { openImageView(url); });
           b.appendChild(im);
         } else {
           var pic = document.createElement("img");
           pic.className = "gen";
           pic.alt = prompt;
           pic.src = url;
+          pic.addEventListener("click", function () { openImageView(url); });
           b.appendChild(pic);
         }
         var dl = document.createElement("button");
@@ -4299,6 +4339,10 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#setBack").addEventListener("click", closePanel);
     $("#voiceRowBtn").addEventListener("click", function () { renderVoiceSheet(); $("#voiceSheet").classList.remove("hidden"); });
     $("#voiceClose").addEventListener("click", function () { $("#voiceSheet").classList.add("hidden"); });
+    if ($("#imgView")) {
+      $("#imgView").addEventListener("click", closeImageView);
+      $("#imgViewClose").addEventListener("click", function (ev) { ev.stopPropagation(); closeImageView(); });
+    }
     $("#voiceSheet").addEventListener("click", function (e) { if (e.target === $("#voiceSheet")) $("#voiceSheet").classList.add("hidden"); });
     $("#histRowBtn").addEventListener("click", function () { renderHist(); switchTab("history"); });
     $("#delAccountBtn").addEventListener("click", function () { $("#delAccountBar").classList.toggle("show"); });
