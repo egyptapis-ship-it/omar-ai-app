@@ -4174,11 +4174,6 @@ window.dispatchEvent(new Event("oafb-ready"));
 
     root.appendChild(card);
 
-    var c2 = document.createElement("div");
-    c2.className = "card";
-    c2.appendChild(devBackButton(t("devset_back"), function () { switchTab("chat"); }));
-    root.appendChild(c2);
-
     if (devImgProvOpen) {
       renderImageProvider();
       /* the section already names the row, so the block's own heading is redundant */
