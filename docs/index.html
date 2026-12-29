@@ -909,9 +909,6 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
       <div class="dev-banner">
         <b data-i18n="dev_banner"></b>
         <span data-i18n="dev_banner_sub"></span>
-        <button class="mini" id="devExitBtn" type="button" data-i18n="dev_exit" style="align-self:flex-start;margin-top:6px"></button>
-        <button class="mini" id="usersBtn" type="button" data-i18n="users_row" style="align-self:flex-start;margin-top:6px"></button>
-        <button class="mini" id="provDevBtn" type="button" data-i18n="prov_row" style="align-self:flex-start;margin-top:6px"></button>
       </div>
       <div class="messages" id="devMessages" aria-live="polite"></div>
       <div class="card hidden" id="setCard">
@@ -4701,7 +4698,6 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#devDrawBtn").addEventListener("click", devDraw);
     $("#devLoginBtn").addEventListener("click", devLogin);
     $("#micBtn").addEventListener("click", startVoice);
-    if ($("#provDevBtn")) $("#provDevBtn").addEventListener("click", function () { openDevSection("prov"); });
     $("#setBack").addEventListener("click", closePanel);
     $("#voiceRowBtn").addEventListener("click", function () { renderVoiceSheet(); $("#voiceSheet").classList.remove("hidden"); });
     $("#voiceClose").addEventListener("click", function () { $("#voiceSheet").classList.add("hidden"); });
@@ -4729,7 +4725,6 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#privToggle").addEventListener("click", function () { openPanel(t("priv_title"), $("#privBody")); });
     $("#devSheetClose").addEventListener("click", closeDevSheet);
     $("#devSheet").addEventListener("click", function (e) { if (e.target === $("#devSheet")) closeDevSheet(); });
-    $("#devExitBtn").addEventListener("click", leaveDevArea);
     $("#histBtn").addEventListener("click", function () { renderHist(); switchTab("history"); });
     $("#histClose").addEventListener("click", function () { switchTab("chat"); });
     $("#newChatBtn").addEventListener("click", newChat);
@@ -5169,7 +5164,6 @@ window.dispatchEvent(new Event("oafb-ready"));
     if ($("#googleBtn")) $("#googleBtn").addEventListener("click", googleSignIn);
     if ($("#signOutBtn")) $("#signOutBtn").addEventListener("click", signOutNow);
     if ($("#suspSignOut")) $("#suspSignOut").addEventListener("click", signOutNow);
-    if ($("#usersBtn")) $("#usersBtn").addEventListener("click", function () { openDevSection("users"); });
     if ($("#usersClose")) $("#usersClose").addEventListener("click", function () {
       if (inDevArea) switchTab("dev");
       else openDevSection("");
