@@ -292,10 +292,36 @@ textarea#input:focus { border: none; box-shadow: none; }
 .set-circle {
   flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.38);
-  color: #a5f3fc; transition: transform .12s var(--ease), background .15s var(--ease);
+  background:
+    radial-gradient(120% 120% at 32% 18%, rgba(255,255,255,.10), rgba(255,255,255,0) 60%),
+    radial-gradient(130% 130% at 72% 92%, var(--tint-2), var(--tint-1));
+  border: 1px solid var(--ring);
+  color: var(--ico);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -10px 16px -12px rgba(0,0,0,.75), 0 3px 10px rgba(3,6,11,.35);
+  transition: transform .12s var(--ease), background .15s var(--ease), box-shadow .15s var(--ease);
 }
-.set-circle svg { width: 21px; height: 21px; }
+.set-circle svg { width: 21px; height: 21px; display: block; }
+/* one hue per row, running cyan -> violet (rose for delete, gold for developer) */
+.c-key { --tint-1: rgba(34,211,238,.17); --tint-2: rgba(34,211,238,.05); --ring: rgba(34,211,238,.44); --ico: #a5f3fc; }
+.c-eye { --tint-1: rgba(56,189,248,.17); --tint-2: rgba(56,189,248,.05); --ring: rgba(56,189,248,.44); --ico: #bae6fd; }
+.c-voice { --tint-1: rgba(129,140,248,.17); --tint-2: rgba(129,140,248,.05); --ring: rgba(129,140,248,.44); --ico: #c7d2fe; }
+.c-hist { --tint-1: rgba(167,139,250,.17); --tint-2: rgba(167,139,250,.05); --ring: rgba(167,139,250,.44); --ico: #ddd6fe; }
+.c-del { --tint-1: rgba(251,113,133,.15); --tint-2: rgba(251,113,133,.04); --ring: rgba(251,113,133,.42); --ico: #fecdd3; }
+.c-dev { --tint-1: rgba(252,211,77,.15); --tint-2: rgba(252,211,77,.04); --ring: rgba(252,211,77,.42); --ico: #fde68a; }
+.c-back { --tint-1: rgba(34,211,238,.15); --tint-2: rgba(34,211,238,.04); --ring: rgba(34,211,238,.40); --ico: #a5f3fc; }
+.c-wa { --tint-1: rgba(37,211,102,.17); --tint-2: rgba(37,211,102,.05); --ring: rgba(37,211,102,.42); --ico: #6ee7a8; }
+/* APK contact row inside the About card */
+.about-contact {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 14px; padding-top: 13px;
+  border-top: 1px solid rgba(148,163,184,.16);
+  text-decoration: none; color: var(--txt);
+}
+.about-contact .set-circle { width: 40px; height: 40px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 2px 8px rgba(3,6,11,.3); }
+.about-contact .set-circle svg { width: 19px; height: 19px; }
+.about-contact .ac-txt { font-size: 12.5px; line-height: 1.62; font-weight: 600; color: #e8eefb; }
+.about-contact:active .set-circle { transform: scale(.94); }
+.about-contact:focus-visible { outline: 2px solid rgba(37,211,102,.6); outline-offset: 3px; border-radius: 10px; }
 #setList { display: flex; flex-direction: column; gap: 0; }
 #setList .card { background: transparent; border: none; box-shadow: none; padding: 0 8px; margin: 0; }
 #setList .set-item { padding: 7px 4px; }
@@ -561,7 +587,7 @@ textarea#input::placeholder { color: #6b7890; }
     <section id="screen-settings" class="screen" role="tabpanel">
       <div id="setList">
       <div class="card" id="setCard">
-        <button class="set-item" id="provRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l7.5-7.5M15 4.5l3 3M18 7l2-2"/></svg></span><span data-i18n="prov_row"></span></button>
+        <button class="set-item" id="provRowBtn" type="button"><span class="set-circle c-key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.2" cy="7.8" r="3.3"/><path d="M13.9 10.1 4.2 19.8"/><path d="M7.2 16.8l2.1 2.1"/><path d="M10.1 13.9l2.1 2.1"/></svg></span><span data-i18n="prov_row"></span></button>
         <div class="row-body" id="provBody">
         <p class="sub" id="setSub" style="margin-top:2px"></p>
         <div class="presets-head" style="margin-bottom:8px">
@@ -597,23 +623,23 @@ textarea#input::placeholder { color: #6b7890; }
       </div>
 
       <div class="card">
-                <button class="set-item" id="privToggle" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4 4l16 16"/></svg></span><span id="privTitle"></span></button>
+                <button class="set-item" id="privToggle" type="button"><span class="set-circle c-eye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.5-5.4 9-5.4S21 12 21 12s-3.5 5.4-9 5.4S3 12 3 12Z"/><circle cx="12" cy="12" r="2.5"/><path d="M4.6 4.6 19.4 19.4"/></svg></span><span id="privTitle"></span></button>
         <div class="row-body" id="privBody"></div>
       </div>
 
       <div class="card">
-        <button class="set-item" id="voiceRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15 9a4 4 0 010 6M17.5 6.5a7.5 7.5 0 010 11"/></svg></span><span data-i18n="voice_title"></span></button>
-        <button class="set-item" id="histRowBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span data-i18n="hist_row"></span></button>
-        <button class="set-item" id="delAccountBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M6.5 7l.8 12.1A1.5 1.5 0 008.8 20.5h6.4a1.5 1.5 0 001.5-1.4L17.5 7"/></svg></span><span data-i18n="del_account"></span></button>
+        <button class="set-item" id="voiceRowBtn" type="button"><span class="set-circle c-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.7h3.3L12 5.7v12.6L7.3 14.3H4z"/><path d="M15.4 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M18 6.8a7.3 7.3 0 0 1 0 10.4"/></svg></span><span data-i18n="voice_title"></span></button>
+        <button class="set-item" id="histRowBtn" type="button"><span class="set-circle c-hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></svg></span><span data-i18n="hist_row"></span></button>
+        <button class="set-item" id="delAccountBtn" type="button"><span class="set-circle c-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 7h14.8"/><path d="M9.6 7V5.5A1.5 1.5 0 0 1 11.1 4h1.8a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.9 7l.8 11.9A1.6 1.6 0 0 0 9.3 20.4h5.4a1.6 1.6 0 0 0 1.6-1.5L17.1 7"/><path d="M10.4 10.8v6"/><path d="M13.6 10.8v6"/></svg></span><span data-i18n="del_account"></span></button>
         <div class="row-body" id="delAccountBar"><span data-i18n="del_account_confirm"></span><span class="confirm" style="margin-top:8px"><button class="mini danger" id="delAccountYes" type="button" data-i18n="del_account_yes"></button><button class="mini" id="delAccountNo" type="button" data-i18n="cancel"></button></span></div>
       </div>
 
       <div class="card">
-        <button class="set-item" id="devCardBtn" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 10-6 .1 4 4 0 00-2.5 5.8 4 4 0 00.5 6.6A4 4 0 0012 18Z"/><path d="M12 5a3 3 0 116 .1 4 4 0 012.5 5.8 4 4 0 01-.5 6.6A4 4 0 0112 18Z"/><path d="M12 18v3"/></svg></span><span data-i18n="dev_entry"></span></button>
+        <button class="set-item" id="devCardBtn" type="button"><span class="set-circle c-dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.6a2.8 2.8 0 1 0-5.6.1 3.8 3.8 0 0 0-2.4 5.5 3.8 3.8 0 0 0 .5 6.2A3.8 3.8 0 0 0 12 17.7Z"/><path d="M12 5.6a2.8 2.8 0 1 1 5.6.1 3.8 3.8 0 0 1 2.4 5.5 3.8 3.8 0 0 1-.5 6.2A3.8 3.8 0 0 1 12 17.7Z"/><path d="M12 17.7V20"/></svg></span><span data-i18n="dev_entry"></span></button>
       </div>
       </div>
         <div id="setPanel" class="hidden">
-          <button class="row-btn" id="setBack" type="button"><span class="set-circle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span data-i18n="set_back"></span></button>
+          <button class="row-btn" id="setBack" type="button"><span class="set-circle c-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 4.8 7.2 12l7.2 7.2"/></svg></span><span data-i18n="set_back"></span></button>
           <h2 id="setPanelTitle" style="margin:12px 0 6px"></h2>
           <div id="setPanelBody"></div>
         </div>
@@ -622,6 +648,10 @@ textarea#input::placeholder { color: #6b7890; }
       <div class="card">
         <h2 id="aboutTitle"></h2>
         <p class="sub" id="aboutBody" style="margin-bottom:0"></p>
+        <a class="about-contact" id="apkContact" href="https://wa.me/201070111316" target="_blank" rel="noopener">
+          <span class="set-circle c-wa" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.7a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.4-4.3A8.6 8.6 0 1 1 20.6 11.7Z"/><path d="M9.2 9c-.2-.4-.5-.5-.8-.5h-.5c-.2 0-.4.1-.5.3-.4.6-.5 1.3-.2 2 .7 2 2.3 3.6 4.3 4.3.7.3 1.4.2 2-.2.2-.1.3-.3.3-.5v-.5c0-.3-.2-.6-.5-.8l-1.1-.5c-.3-.1-.5 0-.7.2l-.4.5c-.1.2-.3.2-.5.1a5.3 5.3 0 0 1-2.1-2.1c-.1-.2-.1-.4.1-.5l.5-.4c.2-.2.2-.4.1-.6z"/></svg></span>
+          <span class="ac-txt" id="apkContactTxt"></span>
+        </a>
       </div>
       <button class="lang-link" id="langBtn" type="button"></button>
 
@@ -727,6 +757,7 @@ textarea#input::placeholder { color: #6b7890; }
       priv_body: "مفتاحك يتخزن في متصفحك أنت فقط (localStorage)، ومبيتبعتش لأي مكان غير عنوان الـ API اللي انت اختارته. مفيش مفتاح ولا سر مكتوب جوه كود التطبيق.",
       about_title: "عن التطبيق",
       about_body: "نسخة الويب من Omar AI — تشتغل في متصفح أي موبايل من غير تثبيت ومن غير حساب.",
+      about_apk: "لو عايز تنزّله كتطبيق APK كلّم المطور عمر مسعد على 01070111316",
       credits_dev: "المطوّر وصاحب التطبيق: عمر مسعد محمد",
       key_needed: "ضيف مفتاح API من الإعدادات الأول عشان تبدأ.",
       err_network: "تعذّر الاتصال بالمزوّد. اتأكد من الإنترنت ومن رابط الـ API، ولو المفتاح غلط هيظهر لك رد المزوّد.",
@@ -834,6 +865,7 @@ textarea#input::placeholder { color: #6b7890; }
       priv_body: "Your key is stored only in your own browser (localStorage) and is sent only to the API URL you chose. No key or secret is written in this app's code.",
       about_title: "About",
       about_body: "The web version of Omar AI — runs in any phone browser, no install and no account.",
+      about_apk: "Want it as an APK app? Message the developer, Omar Mosaad, on 01070111316.",
       credits_dev: "Developer & app owner: Omar Mosaad Mohamed",
       key_needed: "Add your API key in Settings to start.",
       err_network: "Could not reach the provider. Check your connection and the API URL; a wrong key shows the provider's own reply.",
@@ -1222,6 +1254,7 @@ textarea#input::placeholder { color: #6b7890; }
     $("#privTitle").textContent = t("priv_title");
     $("#aboutTitle").textContent = t("about_title");
     $("#aboutBody").textContent = t("about_body");
+    $("#apkContactTxt").textContent = t("about_apk");
     $("#langBtn").textContent = lang === "ar" ? "English" : "العربية";
     $("#langBtn").setAttribute("aria-label", lang === "ar" ? "Switch to English" : "التبديل إلى العربية");
     $("#stopBtn").setAttribute("aria-label", t("stop"));
