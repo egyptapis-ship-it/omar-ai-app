@@ -3428,10 +3428,11 @@ window.dispatchEvent(new Event("oafb-ready"));
     if (navEl) document.documentElement.style.setProperty("--navh", Math.round(navEl.getBoundingClientRect().height) + "px");
   }
 
+  /* Locking the developer area hides the developer chat and ends the session,
+     but the conversation itself stays stored under its own key: it is the
+     developer's own history, kept apart from the user chat. */
   function wipeDev() {
     devUnlocked = false;
-    devChat = [];
-    writeJSON(LS_DEV_CHAT, []);
     refreshDevUi();
     renderDevChat();
   }
@@ -3443,8 +3444,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   }
   function restoreDev() {
     devUnlocked = false;
-    devChat = [];
-    writeJSON(LS_DEV_CHAT, []);
+    loadDevChat();
     refreshDevUi();
     renderDevChat();
   }
@@ -3512,7 +3512,14 @@ window.dispatchEvent(new Event("oafb-ready"));
     }
     var wantImage = imagePromptFrom(text);
     if (wantImage) { drawImageInto($("#devMessages"), devChat, wantImage, saveDevChat); return; }
-    if (!hasKey()) { switchTab("settings"); showStatus("wait", t("key_needed")); return; }
+    /* a missing key is reported here, never by jumping to the user settings */
+    if (!hasKey()) {
+      var need = bubbleNode("assistant", t("key_needed"));
+      need.classList.add("err");
+      $("#devMessages").appendChild(need);
+      scrollBottom();
+      return;
+    }
     var es = $("#devMessages .empty-state");
     if (es) es.remove();
     $("#devMessages").appendChild(bubbleNode("user", text));
