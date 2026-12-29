@@ -1120,6 +1120,7 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
       <span data-i18n="auth_btn"></span>
     </button>
     <div class="status" id="authStatus"></div>
+    <p class="note" id="authDisclosure" data-i18n="auth_disclosure"></p>
     <p class="note" data-i18n="auth_note"></p>
     <div id="phoneStep" class="hidden" style="margin-top:14px">
       <p class="sub" data-i18n="phone_sub"></p>
@@ -1156,6 +1157,7 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
 <div id="voiceSheet" class="sheet hidden">
   <div class="sheet-card">
     <h3 data-i18n="voice_title"></h3>
+    <div class="status show" id="voiceDiag" dir="auto"></div>
     <div class="hist-list" id="voiceList"></div>
     <div class="btns" style="margin-top:12px">
       <button class="btn grow" id="voiceClose" type="button" data-i18n="sheet_close"></button>
@@ -1609,6 +1611,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "بجيب المحادثة…",
       uc_empty: "مفيش محادثة متخزنة للمستخدم ده لسه.",
       uc_title: "المحادثة",
+      auth_disclosure: "بالتسجيل بحساب جوجل، محادثاتك بتتخزن على حساب صاحب التطبيق، وهو يقدر يقراها من وضع المطور.",
       phone_sub: "آخر خطوة: اكتب رقم تليفونك عشان نكمّل.",
       phone_lbl: "رقم التليفون",
       phone_save: "دخول",
@@ -1636,6 +1639,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       speak_unsupported: "المتصفح ده مش بيدعم القراءة بصوت.",
       speak_novoices: "مفيش صوت متاح على الجهاز أصلًا، فمش هينفع أقرا الرد بصوت. نزّل محرك صوت (Google Text-to-Speech) من إعدادات الجهاز وجرّب تاني.",
       speak_noarabic: "مفيش صوت عربي متاح على الجهاز، فمش هينفع أقرا الرد العربي بصوت. نزّل صوت عربي من إعدادات الجهاز (Google Text-to-Speech) وجرّب تاني.",
+      voice_diag: "الأصوات المتاحة: %n — عربي: %a",
+      voice_diag_pick: "الصوت المستخدم: %v",
+      yes: "نعم",
+      no: "لا",
       speak_failed: "الصوت ما اشتغلش على الجهاز ده. اتأكد إن صوت الوسائط مش على صامت وإن المتصفح مسموح له بالصوت.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
@@ -1896,6 +1903,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       uc_loading: "Loading the conversation…",
       uc_empty: "No stored conversation for this user yet.",
       uc_title: "Conversation",
+      auth_disclosure: "By signing in with Google, your conversations are stored on the app owner's account, and he can read them from developer mode.",
       phone_sub: "One last step: enter your phone number to continue.",
       phone_lbl: "Phone number",
       phone_save: "Continue",
@@ -1923,6 +1931,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       speak_unsupported: "This browser can't read text aloud.",
       speak_novoices: "There is no voice at all on this device, so it cannot read a reply aloud. Install a speech engine (Google Text-to-Speech) and try again.",
       speak_noarabic: "There is no Arabic voice on this device, so it cannot read an Arabic reply aloud. Install an Arabic voice (Google Text-to-Speech) and try again.",
+      voice_diag: "Voices available: %n — Arabic: %a",
+      voice_diag_pick: "Voice in use: %v",
+      yes: "yes",
+      no: "no",
       speak_failed: "The audio did not start on this device. Check that media volume is not muted and that the browser is allowed to play sound.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
@@ -4427,10 +4439,25 @@ window.dispatchEvent(new Event("oafb-ready"));
   function allVoices() {
     try { return (window.speechSynthesis && window.speechSynthesis.getVoices()) || []; } catch (e) { return []; }
   }
-  function arabicVoices() {
-    var v = allVoices().filter(function (x) { return /^ar/i.test(x.lang || ""); });
-    return v.length ? v : allVoices();
+  /* Android Chrome answers getVoices() with an empty list until the engine has
+     loaded, and fills it only after the voiceschanged event. So the list is kept
+     in a cache that the event refreshes, and every read falls back to a live
+     call: asking once and believing the empty answer is what left the app with
+     "no Arabic voice" on a phone that had one installed. */
+  var voicesCache = [];
+  function voices() {
+    var live = allVoices();
+    if (live.length) { voicesCache = live; return live; }
+    return voicesCache;
   }
+  function normLang(v) { return String((v && v.lang) || "").replace("_", "-").toLowerCase(); }
+  function isArabicVoice(v) { return normLang(v).indexOf("ar") === 0; }
+  function arabicVoices() {
+    var v = voices().filter(isArabicVoice);
+    return v.length ? v : voices();
+  }
+  function voiceCount() { return voices().length; }
+  function arabicCount() { return voices().filter(isArabicVoice).length; }
   function voiceTune() {
     var k = (voicePref && voicePref.kind) || "auto";
     if (k === "male") return { pitch: 0.85, rate: 0.96 };
@@ -4487,19 +4514,34 @@ window.dispatchEvent(new Event("oafb-ready"));
   /* Arabic text needs an Arabic voice and Latin text an English one; handing
      Arabic to an English voice is the other half of the "one word" failure. */
   function pickVoice(piece) {
-    var vs = allVoices();
+    var vs = voices();
     if (!vs.length) return null;
     var wantAr = hasArabic(piece);
-    var same = vs.filter(function (v) { return wantAr ? /^ar/i.test(v.lang || "") : /^en/i.test(v.lang || ""); });
+    var same = vs.filter(function (v) { return wantAr ? isArabicVoice(v) : normLang(v).indexOf("en") === 0; });
     if (voicePref && voicePref.uri) {
       var chosen = vs.filter(function (v) { return v.voiceURI === voicePref.uri; })[0];
       if (chosen) {
-        var okAr = /^ar/i.test(chosen.lang || "");
+        var okAr = isArabicVoice(chosen);
         if (wantAr === okAr) return chosen;
       }
     }
     if (same.length) return same[0];
+    /* An Arabic preference on a phone that reports only a generic voice: still
+       return that voice rather than nothing, so utter.lang can carry the request. */
+    if (wantAr && voicePref && voicePref.kind === "system") return vs[0];
     return null;
+  }
+
+  function updateVoiceDiag(msg) {
+    var el = $("#voiceDiag");
+    if (!el) return;
+    var n = voiceCount(), a = arabicCount();
+    var line = t("voice_diag").replace("%n", String(n)).replace("%a", a ? t("yes") : t("no"));
+    var pick = pickVoice("\u0639\u0631\u0628\u064a");
+    if (pick) line += "\n" + t("voice_diag_pick").replace("%v", pick.name + " (" + (pick.lang || "?") + ")");
+    if (msg) line += "\n" + msg;
+    el.textContent = line;
+    el.style.whiteSpace = "pre-wrap";
   }
 
   function markSpeakButtons(on) {
@@ -4536,8 +4578,11 @@ window.dispatchEvent(new Event("oafb-ready"));
     var piece = st.queue[st.i];
     var u = new SpeechSynthesisUtterance(piece);
     var v = pickVoice(piece);
-    if (v) { u.voice = v; u.lang = v.lang || (hasArabic(piece) ? "ar-EG" : "en-US"); }
-    else { u.lang = hasArabic(piece) ? "ar-EG" : "en-US"; }
+    var wantAr = hasArabic(piece);
+    /* Both are set: the voice when one matches, and the language always, so an
+       engine with its own Arabic voice still speaks when the list looked empty. */
+    if (v) { try { u.voice = v; } catch (e) {} }
+    u.lang = v && v.lang ? String(v.lang).replace("_", "-") : (wantAr ? "ar-EG" : "en-US");
     var tune = voiceTune();
     u.pitch = tune.pitch;
     u.rate = tune.rate;
@@ -4566,7 +4611,9 @@ window.dispatchEvent(new Event("oafb-ready"));
         /* The engine refused before making a sound: say so instead of leaving a
            stop button pretending to play. */
         finishSpeaking();
-        alert(t("speak_failed") + (code ? " (" + code + ")" : ""));
+        var why = t("speak_failed") + (code ? " (" + code + ")" : "");
+        updateVoiceDiag(why);
+        alert(why);
         return;
       }
       advance(); /* skip a chunk the engine refuses rather than going silent */
@@ -4591,29 +4638,35 @@ window.dispatchEvent(new Event("oafb-ready"));
 
     function begin() {
       if (speakState !== st || st.done) return;
-      var v = pickVoice(chunks[0]);
-      if (!v) {
-        finishSpeaking();
-        alert(hasArabic(chunks[0]) ? t("speak_noarabic") : t("speak_novoices"));
-        return;
+      /* speak() must run inside the tap. A timeout before the first speak loses
+         the user gesture on Android and the engine silently drops the request. */
+      var busy = false;
+      try { busy = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending); } catch (e) {}
+      if (busy) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        setTimeout(function () { if (speakState === st && !st.done) speakNext(); }, 120);
+      } else {
+        speakNext();
       }
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-      setTimeout(function () { speakNext(); }, 90);
       /* If nothing has started shortly after, the engine is not going to speak. */
       setTimeout(function () {
         if (speakState === st && !st.done && !st.started) {
           finishSpeaking();
-          alert(t("speak_failed"));
+          var why = arabicCount() ? t("speak_failed") : t("speak_noarabic");
+          updateVoiceDiag(why);
+          if (activeTab === "settings") showStatus("bad", why);
+          else alert(why);
         }
-      }, 2200);
+      }, 2600);
     }
 
-    if (!allVoices().length) {
-      /* Android fills the voice list a moment after load. */
+    if (!voices().length) {
+      /* Android fills the voice list a moment after load; the tap has already
+         been spent, so try now and try again as soon as the list arrives. */
       var fired = false;
       var go = function () { if (fired) return; fired = true; begin(); };
       try { window.speechSynthesis.addEventListener("voiceschanged", go); } catch (e) {}
-      setTimeout(go, 900);
+      setTimeout(go, 700);
       return;
     }
     begin();
@@ -4621,6 +4674,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   function renderVoiceSheet() {
     var box = $("#voiceList");
     if (!box) return;
+    updateVoiceDiag("");
     box.innerHTML = "";
     var presets = [
       { kind: "male", label: t("voice_male") },
@@ -4646,7 +4700,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       row.appendChild(b);
       box.appendChild(row);
     });
-    allVoices().forEach(function (v) {
+    voices().forEach(function (v) {
       var row = document.createElement("div");
       row.className = "hist-row" + (voicePref.uri === v.voiceURI ? " on" : "");
       var b = document.createElement("button");
@@ -6149,9 +6203,15 @@ window.dispatchEvent(new Event("oafb-ready"));
   autosize();
   if (!voiceSupported()) $("#micBtn").classList.add("hidden");
   if (window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = function () {
+    var onVoices = function () {
+      voicesCache = allVoices();
       if (!$("#voiceSheet").classList.contains("hidden")) renderVoiceSheet();
+      else updateVoiceDiag("");
     };
+    window.speechSynthesis.onvoiceschanged = onVoices;
+    try { window.speechSynthesis.addEventListener("voiceschanged", onVoices); } catch (e) {}
+    /* Ask once at start so the cache is warm even before the sheet opens. */
+    setTimeout(onVoices, 400);
   }
 
   /* Keep the composer sitting above the bottom tab bar while the page scrolls. */
