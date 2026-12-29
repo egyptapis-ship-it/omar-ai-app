@@ -14,7 +14,8 @@ rules_version = '2';
 // - A user can update only a fixed set of fields on their own record: never the
 //   suspension flag, the creation time, the uid or the email.
 // - A suspended user can write nothing about themselves: not their user record,
-//   not a session row.
+//   not a session row, not the IP record.
+// - The IP record is readable by the admin only.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -57,6 +58,20 @@ service cloud.firestore {
                  "name", "photo", "lastLoginAt", "lastSeenAt", "lastLogoutAt",
                  "online", "loginCount"
                ]));
+
+      allow delete: if isAdmin();
+    }
+
+    /* The phone's public IP lives here and not on the user document, so the
+       owner cannot read it back; only the admin can. */
+    match /meta/{uid} {
+      allow get, list: if isAdmin();
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && !suspended()
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(["uid", "lastIp", "lastIpAt"]);
 
       allow delete: if isAdmin();
     }

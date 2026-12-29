@@ -862,13 +862,10 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
         <span data-i18n="dev_banner_sub"></span>
         <button class="mini" id="devExitBtn" type="button" data-i18n="dev_exit" style="align-self:flex-start;margin-top:6px"></button>
         <button class="mini" id="usersBtn" type="button" data-i18n="users_row" style="align-self:flex-start;margin-top:6px"></button>
+        <button class="mini" id="provDevBtn" type="button" data-i18n="prov_row" style="align-self:flex-start;margin-top:6px"></button>
       </div>
       <div class="messages" id="devMessages" aria-live="polite"></div>
-    </section>
-    <!-- ========== SETTINGS ========== -->
-    <section id="screen-settings" class="screen" role="tabpanel">
-      <div id="setList">
-      <div class="card" id="setCard">
+      <div class="card hidden" id="setCard">
         <button class="set-item" id="provRowBtn" type="button"><span class="set-circle c-key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.2" cy="7.8" r="3.3"/><path d="M13.9 10.1 4.2 19.8"/><path d="M7.2 16.8l2.1 2.1"/><path d="M10.1 13.9l2.1 2.1"/></svg></span><span data-i18n="prov_row"></span></button>
         <div class="row-body" id="provBody">
         <p class="sub" id="setSub" style="margin-top:2px"></p>
@@ -903,6 +900,11 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
         <div class="status" id="setStatus"></div>
         </div>
       </div>
+
+    </section>
+    <!-- ========== SETTINGS ========== -->
+    <section id="screen-settings" class="screen" role="tabpanel">
+      <div id="setList">
 
       <div class="card">
         <div class="set-row">
@@ -1003,6 +1005,10 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
     <button data-tab="dev" role="tab" type="button" id="devNavBtn" class="hidden">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6" /><path d="M12 19h8" /></svg>
       <span data-i18n="tab_dev"></span>
+    </button>
+    <button data-tab="users" role="tab" type="button" id="usersNavBtn" class="hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8.2" r="3.3"/><path d="M3.6 19.2a6 6 0 0111.8 0"/><path d="M16.4 6.2a3 3 0 010 5.8"/><path d="M18.6 19.2a5.6 5.6 0 00-2.2-4.4"/></svg>
+      <span data-i18n="tab_users"></span>
     </button>
     <button data-tab="settings" role="tab" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.6 1.6 0 00.32 1.77l.06.06a1.9 1.9 0 11-2.7 2.7l-.06-.06a1.6 1.6 0 00-1.77-.32 1.6 1.6 0 00-.97 1.47V21a1.9 1.9 0 11-3.8 0v-.1a1.6 1.6 0 00-1.05-1.47 1.6 1.6 0 00-1.77.32l-.06.06a1.9 1.9 0 11-2.7-2.7l.06-.06A1.6 1.6 0 004.6 15a1.6 1.6 0 00-1.47-.97H3a1.9 1.9 0 110-3.8h.1A1.6 1.6 0 004.6 9.2a1.6 1.6 0 00-.32-1.77l-.06-.06a1.9 1.9 0 112.7-2.7l.06.06A1.6 1.6 0 009 4.6a1.6 1.6 0 00.97-1.47V3a1.9 1.9 0 113.8 0v.1A1.6 1.6 0 0014.8 4.6a1.6 1.6 0 001.77-.32l.06-.06a1.9 1.9 0 112.7 2.7l-.06.06A1.6 1.6 0 0019.4 9c.13.4.44.75.87.94H21a1.9 1.9 0 110 3.8h-.1a1.6 1.6 0 00-1.5.97z" /></svg>
@@ -1157,7 +1163,23 @@ async function touchLogin(user) {
   });
 }
 
-async function touchLogout(user) {
+  /* The phone's public IP, asked of a public service. It is not a location and
+     the panel says so; it fails quietly and never blocks a sign-in. */
+  async function captureIp(user) {
+    if (!user) return;
+    try {
+      const res = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+      if (!res.ok) return;
+      const j = await res.json();
+      const ip = j && j.ip ? String(j.ip).slice(0, 45) : "";
+      if (!ip) return;
+      await setDoc(doc(db, "meta", user.uid), {
+        uid: user.uid, lastIp: ip, lastIpAt: serverTimestamp()
+      }, { merge: true });
+    } catch (e) {}
+  }
+
+  async function touchLogout(user) {
   if (!user) return;
   await updateDoc(doc(db, "users", user.uid), { lastLogoutAt: serverTimestamp(), online: false });
 }
@@ -1189,7 +1211,11 @@ window.OAFB = {
     });
   },
   signOutUser() { return started ? signOut(auth) : Promise.resolve(); },
-  touchLogin, touchLogout, heartbeat,
+  touchLogin, touchLogout, heartbeat, captureIp,
+  async listMeta() {
+    const snap = await getDocs(collection(db, "meta"));
+    return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  },
   async readUser(uid) {
     const snap = await getDoc(doc(db, "users", uid));
     return snap.exists() ? snap.data() : null;
@@ -1313,6 +1339,9 @@ window.dispatchEvent(new Event("oafb-ready"));
       del_account_confirm: "ده هيمسح كل حاجة على الجهاز: المحادثات والإعدادات والمفتاح. متأكد؟",
       del_account_yes: "أيوه امسح كل حاجة",
       prov_row: "المزوّد والمفتاح",
+      tab_users: "معرفة المستخدمين",
+      users_ip: "IP",
+      users_ip_note: "الـ IP بيقول مدينة تقريبية، مش مكان دقيق، وبيغلط لو الدخول من VPN.",
       prov_pass_lbl: "باسورد المزوّد والمفتاح",
       prov_enter: "دخول",
       prov_wrong: "كلمة السر غلط.",
@@ -1328,10 +1357,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       prov_pw_wrong: "كلمة السر الحالية غلط.",
       prov_hash_fail: "تعذّر حفظ كلمة السر على الجهاز. جرّب تاني.",
       prov_forgot: "نسيت كلمة السر؟",
-      prov_recover_note: "مفيش كلمة سر بديلة نسترجعها. الطريقة الوحيدة إننا نمسح كلمة السر المحفوظة من الجهاز ده، وبعدها ترجع الافتراضية 123omar. المحادثات والمفتاح والمحفوظات مش هيتأثروا خالص.",
+      prov_recover_note: "مفيش كلمة سر بديلة نسترجعها. الطريقة الوحيدة إننا نمسح كلمة السر المحفوظة من الجهاز ده، وبعدها ترجع كلمة السر الافتراضية اللي معاك. المحادثات والمفتاح والمحفوظات مش هيتأثروا خالص.",
       prov_recover_btn: "امسح كلمة السر وارجع للافتراضية",
-      prov_recovered: "اتمسحت. كلمة السر دلوقتي 123omar، غيّرها على طول.",
-      prov_scope_note: "كلمة السر دي بتقفل الشاشة على الجهاز ده بس، مش المفتاح نفسه: المفتاح متخزن في المتصفح مش على سيرفر.",
+      prov_recovered: "اتمسحت. رجعت كلمة السر الافتراضية، غيّرها على طول.",
+      prov_scope_note: "كلمة السر دي بتقفل قسم المزوّد والمفتاح على الجهاز ده؛ المفتاح نفسه متخزن في المتصفح مش على سيرفر.",
       prov_change: "تغيير الباسورد",
       prov_new_pass: "اكتب الباسورد الجديد",
       prov_changed: "اتغيّر ✓",
@@ -1408,7 +1437,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       auth_unverified: "مش قادر أتأكد من حالة حسابك دلوقتي. اتأكد من النت وجرّب تاني.",
       err_unsafe_url: "عنوان الـ API لازم يبدأ بـ https، وإلا المفتاح يبقى مكشوف على الشبكة. عدّله من الإعدادات.",
       susp_title: "الحساب موقوف",
-      susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
+      susp_text: "تم إيقاف الحساب، يرجى التواصل مع مطور هذا التطبيق — عمر مسعد — 01070111316",
       users_row: "معرفة المستخدمين",
       users_title: "المستخدمين",
       users_sub: "كل اللي دخلوا التطبيق بحساب جوجل.",
@@ -1530,7 +1559,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       del_current: "Delete current chat",
       del_account_confirm: "This erases everything on this device: chats, settings and the key. Are you sure?",
       del_account_yes: "Yes, erase everything",
-      prov_row: "Provider & key",
+      prov_row: "Provider and key",
+      tab_users: "Users",
+      users_ip: "IP",
+      users_ip_note: "An IP points at an approximate city, not a precise place, and it is wrong behind a VPN.",
       prov_pass_lbl: "Provider & key password",
       prov_enter: "Open",
       prov_wrong: "Wrong password.",
@@ -1546,10 +1578,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       prov_pw_wrong: "The current password is wrong.",
       prov_hash_fail: "Could not save the password on this device. Try again.",
       prov_forgot: "Forgot the password?",
-      prov_recover_note: "There is no second password to recover. The only way back is to clear the password saved on this device, which restores the default 123omar. Chats, the key and saved replies are not touched.",
+      prov_recover_note: "There is no second password to recover. The only way back is to clear the password saved on this device, which restores the default password you were given. Chats, the key and saved replies are not touched.",
       prov_recover_btn: "Clear the password and use the default",
-      prov_recovered: "Cleared. The password is 123omar again, change it now.",
-      prov_scope_note: "This password locks this screen on this device only, not the key itself: the key lives in the browser, not on a server.",
+      prov_recovered: "Cleared. The default password is back, change it now.",
+      prov_scope_note: "This password locks the provider and key section on this device; the key itself lives in the browser, not on a server.",
       prov_change: "Change password",
       prov_new_pass: "Type the new password",
       prov_changed: "Changed ✓",
@@ -1627,7 +1659,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       auth_unverified: "I cannot check your account status right now. Check the connection and try again.",
       err_unsafe_url: "The API address must start with https, or the key travels the network in the open. Fix it in Settings.",
       susp_title: "Account suspended",
-      susp_text: "تم إيقاف الحساب، يرجى التواصل مع المطور — عمر مسعد — 01070111316",
+      susp_text: "تم إيقاف الحساب، يرجى التواصل مع مطور هذا التطبيق — عمر مسعد — 01070111316",
       users_row: "Users",
       users_title: "Users",
       users_sub: "Everyone who signed in to the app with Google.",
@@ -3001,6 +3033,8 @@ window.dispatchEvent(new Event("oafb-ready"));
   }
   function refreshDevUi() {
     $("#devNavBtn").classList.toggle("hidden", !devUnlocked);
+    var un = $("#usersNavBtn");
+    if (un) un.classList.toggle("hidden", !devUnlocked);
     $("#devEntryBtn").classList.toggle("on", devUnlocked);
     $("#devLoginBtn").textContent = t("dev_login");
   }
@@ -3198,7 +3232,9 @@ window.dispatchEvent(new Event("oafb-ready"));
   var panelHome = null;
 
   var LS_PROV_HASH = "omarai.provhash.v1";
-  var PROV_DEFAULT = "123omar";
+  /* The default is stored as a digest, never as the password itself, so the
+     page source does not carry it. The owner has the plain text. */
+  var PROV_DEFAULT_HASH = "87f2ccc3bbe4d70a5625e7c58716d56300830a7dc1cdadbbbb1e95f788550333";
 
   /* Only a SHA-256 hash is kept. An older build stored the password in the
      clear; that value is hashed once and the plaintext key removed, so an old
@@ -3215,8 +3251,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     }).catch(function () {});
   }
   function provCheck(input) {
-    var stored = provStoredHash();
-    if (!stored) return Promise.resolve(String(input || "") === PROV_DEFAULT);
+    var stored = provStoredHash() || PROV_DEFAULT_HASH;
     return devHash(String(input || "")).then(function (h) { return h === stored; })
       .catch(function () { return false; });
   }
@@ -3726,7 +3761,12 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   function wire() {
     $$(".nav button").forEach(function (b) {
-      b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+      b.addEventListener("click", function () {
+        var tab = b.getAttribute("data-tab");
+        /* The users screen loads its data when it opens, not when it is shown. */
+        if (tab === "users") openUsers();
+        else switchTab(tab);
+      });
     });
     $("#gearBtn").addEventListener("click", function () { switchTab("settings"); });
     var ec = $("#editCancel");
@@ -3741,7 +3781,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#devDrawBtn").addEventListener("click", devDraw);
     $("#devLoginBtn").addEventListener("click", devLogin);
     $("#micBtn").addEventListener("click", startVoice);
-    $("#provRowBtn").addEventListener("click", providerPanel);
+    if ($("#provDevBtn")) $("#provDevBtn").addEventListener("click", providerPanel);
     $("#setBack").addEventListener("click", closePanel);
     $("#voiceRowBtn").addEventListener("click", function () { renderVoiceSheet(); $("#voiceSheet").classList.remove("hidden"); });
     $("#voiceClose").addEventListener("click", function () { $("#voiceSheet").classList.add("hidden"); });
@@ -4710,6 +4750,7 @@ window.dispatchEvent(new Event("oafb-ready"));
         try { sessionStorage.setItem("omarai.logged.v1", "1"); } catch (e) {}
         fb.touchLogin(user).catch(function () {});
       }
+      if (fb.captureIp) fb.captureIp(user);
     });
   }
 
@@ -4791,6 +4832,11 @@ window.dispatchEvent(new Event("oafb-ready"));
     mail.className = "u-mail";
     mail.textContent = u.email || "";
     row.appendChild(mail);
+    var ip = document.createElement("div");
+    ip.className = "u-mail";
+    ip.textContent = t("users_ip") + ": " + (u.lastIp || "—");
+    ip.setAttribute("dir", "ltr");
+    row.appendChild(ip);
     var meta = document.createElement("div");
     meta.className = "u-meta";
     var add = function (label, val) {
@@ -4836,7 +4882,12 @@ window.dispatchEvent(new Event("oafb-ready"));
     tot.textContent = t("users_loading");
     var fb = window.OAFB;
     if (!fb || !fb.ok) { tot.textContent = t("users_rules"); return; }
-    fb.listUsers().then(function (list) {
+    var metaP = fb.listMeta ? fb.listMeta().catch(function () { return []; }) : Promise.resolve([]);
+    Promise.all([fb.listUsers(), metaP]).then(function (res) {
+      var list = res[0] || [];
+      var byUid = {};
+      (res[1] || []).forEach(function (m) { byUid[m.id || m.uid] = m; });
+      list.forEach(function (u) { u.lastIp = (byUid[u.id || u.uid] || {}).lastIp || ""; });
       tot.textContent = t("users_total") + " " + list.length;
       if (!list.length) {
         var p = document.createElement("p");
