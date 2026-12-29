@@ -463,7 +463,8 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       credits_dev: "المطوّر وصاحب التطبيق: عمر مسعد",
       key_needed: "ضيف مفتاح API من الإعدادات الأول عشان تبدأ.",
       err_network: "تعذّر الاتصال بالمزوّد. اتأكد من الإنترنت ومن رابط الـ API، ولو المفتاح غلط هيظهر لك رد المزوّد.",
-      err_empty: "المزوّد رجّع رد فاضي. جرّب تاني أو غيّر الطراز.",
+      err_empty: "المزوّد رجّع رد من غير أي نص (content فاضي) حتى بعد إعادة المحاولة بحد توكنز أعلى. جرّب تاني أو غيّر الطراز.",
+      reasoning_only: "الطراز صرف ميزانية الرد على التفكير ورجّع نص فاضي، فده تفكيره:",
       err_generic: "حصل خطأ. جرّب تاني.",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
@@ -490,7 +491,8 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       credits_dev: "Developer & app owner: Omar Mosaad",
       key_needed: "Add your API key in Settings to start.",
       err_network: "Could not reach the provider. Check your connection and the API URL; a wrong key shows the provider's own reply.",
-      err_empty: "The provider returned an empty answer. Try again or switch model.",
+      err_empty: "The provider returned no answer text (empty content), even after one retry with a higher token limit. Try again or switch model.",
+      reasoning_only: "The model spent its reply budget on reasoning and returned no answer text. Here is its reasoning:",
       err_generic: "Something went wrong. Try again.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
@@ -613,12 +615,22 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     return t.length > n ? t.slice(0, n) + "\n…[truncated]" : t;
   }
 
-  /* Streams an OpenAI-compatible chat completion. Resolves with the full text. */
-  function streamChat(messages, opts) {
-    opts = opts || {};
+  /* ---------------- API layer: reply budget & reasoning models ----------------
+     Reasoning models (openai/gpt-oss-120b on Groq, o-series on OpenAI) spend the
+     reply budget on hidden reasoning before writing any answer. With a small
+     max_tokens the answer comes back as empty content plus a reasoning field,
+     which is not a provider failure. So: always send a real budget, retry once
+     with a bigger one when a reply carries no text, and surface the reasoning
+     instead of claiming the provider returned nothing. */
+  var CHAT_MAX_TOKENS = 4096;
+  var TEST_MAX_TOKENS = 2048;
+  var RETRY_MAX_TOKENS = 8192;
+
+  /* One request. Resolves { content, reasoning }; either may be "". */
+  function requestChat(messages, opts, maxTokens, useCompletionTokens) {
     var url = endpoint(settings.baseUrl);
     var body = { model: settings.model, messages: messages, temperature: 0.6, stream: opts.stream !== false };
-    if (opts.maxTokens) body.max_tokens = opts.maxTokens;
+    body[useCompletionTokens ? "max_completion_tokens" : "max_tokens"] = maxTokens;
     return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream", Authorization: "Bearer " + String(settings.apiKey || "").trim() },
@@ -626,39 +638,42 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
       signal: opts.signal
     }).then(function (res) {
       if (!res.ok) {
-        return res.text().then(function (txt) { throw new Error(apiErrorText(res.status, txt)); });
+        return res.text().then(function (txt) {
+          /* Some reasoning models reject max_tokens and only take max_completion_tokens. */
+          if (!useCompletionTokens && res.status === 400 && /max_completion_tokens/i.test(txt)) {
+            return requestChat(messages, opts, maxTokens, true);
+          }
+          throw new Error(apiErrorText(res.status, txt));
+        });
       }
       if (opts.stream === false || !res.body || !res.body.getReader) {
         return res.text().then(function (raw) {
-          var out = "";
+          var out = "", think = "";
           raw.split("\n").forEach(function (line) {
             var l = line.trim();
             if (l.indexOf("data:") !== 0) return;
             var p = l.slice(5).trim();
             if (!p || p === "[DONE]") return;
-            try { out += deltaOf(JSON.parse(p)); } catch (e) {}
+            try { var ev = JSON.parse(p); out += deltaOf(ev); think += reasoningOf(ev); } catch (e) {}
           });
-          if (!out) {
+          if (!out || !think) {
             try {
               var j = JSON.parse(raw);
               var ch = j.choices && j.choices[0];
-              out = (ch && ((ch.message && ch.message.content) || ch.text)) || "";
+              if (!out && ch) out = (ch.message && ch.message.content) || ch.text || "";
+              if (!think && ch && ch.message) think = ch.message.reasoning || ch.message.reasoning_content || "";
             } catch (e2) {}
           }
-          if (!out) throw new Error("EMPTY");
-          if (opts.onDelta) opts.onDelta(out);
-          return out;
+          if (opts.onDelta && out) opts.onDelta(out);
+          return { content: String(out || ""), reasoning: String(think || "") };
         });
       }
       var reader = res.body.getReader();
       var dec = new TextDecoder("utf-8");
-      var buf = "", full = "", done = false;
+      var buf = "", full = "", think = "", done = false;
       function pump() {
         return reader.read().then(function (chunk) {
-          if (chunk.done) {
-            if (!full) throw new Error("EMPTY");
-            return full;
-          }
+          if (chunk.done) return { content: full, reasoning: think };
           buf += dec.decode(chunk.value, { stream: true });
           var lines = buf.split("\n");
           buf = lines.pop() || "";
@@ -667,19 +682,49 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
             if (!line || line.charAt(0) === ":" || line.indexOf("data:") !== 0) continue;
             var payload = line.slice(5).trim();
             if (payload === "[DONE]") { done = true; break; }
-            var piece = "";
-            try { piece = deltaOf(JSON.parse(payload)); } catch (e) { continue; }
+            var ev;
+            try { ev = JSON.parse(payload); } catch (e) { continue; }
+            var piece = deltaOf(ev);
+            think += reasoningOf(ev);
             if (piece) { full += piece; if (opts.onDelta) opts.onDelta(piece); }
           }
-          if (done) {
-            if (!full) throw new Error("EMPTY");
-            return full;
-          }
+          if (done) return { content: full, reasoning: think };
           return pump();
         });
       }
       return pump();
     });
+  }
+
+  /* Public call. Resolves the answer text: the reply, or — when the model used
+     the whole budget on reasoning — a retry with a bigger budget, and failing
+     that the reasoning itself, never a bogus "provider returned nothing". */
+  function streamChat(messages, opts) {
+    opts = opts || {};
+    var first = opts.maxTokens || CHAT_MAX_TOKENS;
+    return requestChat(messages, opts, first, false).then(function (r) {
+      if (r.content) return r.content;
+      return retryWithoutText(messages, opts, first, r.reasoning);
+    });
+  }
+
+  function retryWithoutText(messages, opts, used, reasoning) {
+    var bigger = Math.max(RETRY_MAX_TOKENS, used * 2);
+    return requestChat(messages, opts, bigger, false).then(function (r) {
+      if (r.content) return r.content;
+      var think = r.reasoning || reasoning;
+      if (think) return reasoningOnlyText(think);
+      throw new Error("EMPTY");
+    }, function (err) {
+      /* A user stop must stay a stop, not turn into a reasoning dump. */
+      if (err && (err.name === "AbortError" || err.message === "AbortError")) throw err;
+      if (reasoning) return reasoningOnlyText(reasoning);
+      throw err;
+    });
+  }
+
+  function reasoningOnlyText(think) {
+    return t("reasoning_only") + "\n\n" + String(think || "").trim();
   }
 
   function deltaOf(j) {
@@ -692,6 +737,22 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     }
     if (ch.message && typeof ch.message.content === "string") return ch.message.content;
     if (typeof ch.text === "string") return ch.text;
+    return "";
+  }
+
+  /* Reasoning text a provider sends next to (or instead of) the answer. */
+  function reasoningOf(j) {
+    if (!j) return "";
+    var ch = j.choices && j.choices[0];
+    if (!ch) return "";
+    if (ch.delta) {
+      if (typeof ch.delta.reasoning === "string") return ch.delta.reasoning;
+      if (typeof ch.delta.reasoning_content === "string") return ch.delta.reasoning_content;
+    }
+    if (ch.message) {
+      if (typeof ch.message.reasoning === "string") return ch.message.reasoning;
+      if (typeof ch.message.reasoning_content === "string") return ch.message.reasoning_content;
+    }
     return "";
   }
 
@@ -985,7 +1046,7 @@ textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
     applyValues(v);
     showStatus("wait", t("testing"));
     $("#testBtn").disabled = true;
-    streamChat([{ role: "user", content: "ping" }], { stream: false, maxTokens: 8 })
+    streamChat([{ role: "user", content: "ping" }], { stream: false, maxTokens: TEST_MAX_TOKENS })
       .then(function () { showStatus("ok", t("test_ok")); })
       .catch(function (err) { showStatus("bad", t("test_fail") + " — " + friendlyError(err)); })
       .then(function () {
