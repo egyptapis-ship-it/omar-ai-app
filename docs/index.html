@@ -267,6 +267,21 @@ textarea#input:focus { border: none; box-shadow: none; }
 .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(4,7,13,.72); display: flex; align-items: flex-end; justify-content: center; }
 .sheet-card { width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--line-2); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .sheet-card h3 { font-size: 16px; margin-bottom: 6px; }
+.prov-chip {
+  width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #06121c;
+  background: linear-gradient(135deg, #22d3ee, #8b5cf6); border: none;
+}
+.presets.collapsed { display: none; }
+.row-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
+  padding: 11px 12px; border-radius: 13px; background: var(--card-2); border: 1px solid var(--line);
+  color: var(--txt); font-size: 13.5px; font-weight: 700;
+}
+.row-btn .ic { font-size: 16px; }
+.row-btn .chev { margin-inline-start: auto; color: var(--mut); font-size: 12px; }
+.row-body { display: none; margin-top: 8px; font-size: 12.5px; color: var(--mut); line-height: 1.6; }
+.row-body.show { display: block; }
 .hist-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .hist-row { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 13px; padding: 8px 10px; }
 .hist-row.on { border-color: rgba(34,211,238,.45); }
@@ -396,7 +411,10 @@ textarea#input:focus { border: none; box-shadow: none; }
       <div class="card">
         <h2 id="setTitle"></h2>
         <p class="sub" id="setSub"></p>
-        <div class="presets" id="presets">
+        <div class="presets-head" style="margin-bottom:8px">
+          <button id="presetToggle" class="prov-chip" type="button" aria-label="Provider">Groq</button>
+        </div>
+        <div class="presets collapsed" id="presets">
           <button class="preset" type="button" data-preset="groq">Groq</button>
           <button class="preset" type="button" data-preset="openai">OpenAI</button>
           <button class="preset" type="button" data-preset="gemini">Gemini</button>
@@ -425,8 +443,12 @@ textarea#input:focus { border: none; box-shadow: none; }
       </div>
 
       <div class="card">
-        <h2 id="privTitle"></h2>
-        <p class="sub" id="privBody" style="margin-bottom:0"></p>
+        <button class="row-btn" id="privToggle" type="button"><span class="ic">🔒</span><span id="privTitle"></span><span class="chev">›</span></button>
+        <div class="row-body" id="privBody"></div>
+      </div>
+
+      <div class="card">
+        <button class="row-btn" id="devCardBtn" type="button"><span class="ic">🧠</span><span data-i18n="dev_entry"></span><span class="chev">›</span></button>
       </div>
 
       <div class="card">
@@ -947,6 +969,7 @@ textarea#input:focus { border: none; box-shadow: none; }
     $("#modelLbl").textContent = t("model_lbl");
     $("#privTitle").textContent = t("priv_title");
     $("#privBody").textContent = t("priv_body");
+    $("#privTitle").textContent = t("priv_title");
     $("#aboutTitle").textContent = t("about_title");
     $("#aboutBody").textContent = t("about_body");
     $("#langBtn").textContent = lang === "ar" ? "EN" : "AR";
@@ -1716,6 +1739,10 @@ textarea#input:focus { border: none; box-shadow: none; }
     $("#apiKey").value = settings.apiKey || "";
     $("#model").value = settings.model || "";
     $$(".preset").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-preset") === settings.provider); });
+    var chip = $("#presetToggle");
+    if (chip) chip.textContent = String(settings.provider || "groq").slice(0, 2).toUpperCase();
+    var list = $("#presets");
+    if (list) list.classList.toggle("collapsed", !!settings.apiKey);
   }
   function showStatus(kind, msg) {
     var s = $("#setStatus");
@@ -1781,6 +1808,9 @@ textarea#input:focus { border: none; box-shadow: none; }
     $("#devDrawBtn").addEventListener("click", devDraw);
     $("#devLoginBtn").addEventListener("click", devLogin);
     $("#devEntryBtn").addEventListener("click", openDevSheet);
+    $("#devCardBtn").addEventListener("click", openDevSheet);
+    $("#presetToggle").addEventListener("click", function () { $("#presets").classList.toggle("collapsed"); });
+    $("#privToggle").addEventListener("click", function () { $("#privBody").classList.toggle("show"); });
     $("#devSheetClose").addEventListener("click", closeDevSheet);
     $("#devSheet").addEventListener("click", function (e) { if (e.target === $("#devSheet")) closeDevSheet(); });
     $("#devExitBtn").addEventListener("click", function () { switchTab("chat"); });
