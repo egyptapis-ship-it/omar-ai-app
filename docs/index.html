@@ -623,6 +623,65 @@ html[data-theme="light"] .status.bad { background: #fff1f2; border-color: rgba(2
 html[data-theme="light"] .status.wait { background: #eff6ff; border-color: rgba(14,116,144,.3); color: #0e7490; }
 html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
 
+/* ---------- third batch: in-chat search, translate, pin/rename, PDF, offline ---------- */
+.off-chip { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 5px 10px; font-size: 11px; font-weight: 700; color: #fcd34d; background: rgba(252,211,77,.10); border: 1px solid rgba(252,211,77,.34); border-radius: 999px; }
+.chat-tools { display: flex; gap: 8px; width: 100%; max-width: 760px; margin: 0 auto 8px; }
+.chat-tools .tool-btn {
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 10px; border-radius: 999px; background: rgba(34,211,238,.09);
+  border: 1px solid rgba(34,211,238,.28); color: #cffafe; font-size: 12.5px; font-weight: 700;
+}
+.chat-tools .tool-btn svg { width: 15px; height: 15px; flex: 0 0 15px; }
+.chat-tools .tool-btn.on { background: rgba(34,211,238,.2); border-color: rgba(34,211,238,.55); }
+.chat-tools .tool-btn:active { transform: scale(.99); }
+.conv-search { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 6px 8px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line-2); }
+.conv-search input { flex: 1 1 auto; min-width: 0; background: none; border: none; outline: none; color: var(--txt); font-size: 13.5px; padding: 4px 2px; }
+.cs-count { font-size: 11.5px; color: var(--mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cs-hit { background: rgba(252,211,77,.28); color: inherit; border-radius: 4px; padding: 0 1px; }
+.cs-hit.cur { background: #fcd34d; color: #0b1220; }
+.trans-box { margin-top: 8px; border-radius: 14px; padding: 10px 12px; background: var(--card); border: 1px solid rgba(34,211,238,.34); box-shadow: 0 8px 20px rgba(4,8,18,.28); }
+.trans-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--a2); margin-bottom: 7px; }
+.trans-head button { font-size: 11px; padding: 2px 8px; border-radius: 8px; color: var(--mut); background: var(--card-2); border: 1px solid var(--line); }
+.trans-body { font-size: 14px; line-height: 1.65; }
+.trans-body.err { color: #ffd0d7; }
+.hist-row { flex-wrap: wrap; }
+.hist-row .hist-open { flex: 1 1 100%; }
+.hist-row .hist-tools { margin-inline-start: auto; }
+.hist-row .hist-tag { order: 2; margin-inline-end: 6px; }
+.hist-row .hist-tools { order: 3; }
+.hist-row.pinned { border-color: rgba(252,211,77,.38); background: rgba(252,211,77,.06); }
+.hist-pin.on { color: #fcd34d; border-color: rgba(252,211,77,.45); background: rgba(252,211,77,.12); }
+.hist-tag { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: #fcd34d; border: 1px solid rgba(252,211,77,.4); border-radius: 6px; padding: 1px 5px; }
+.hist-rename { flex: 1 1 auto; min-width: 0; background: var(--card); border: 1px solid rgba(34,211,238,.55); border-radius: 9px; color: var(--txt); font-size: 13.5px; padding: 5px 7px; outline: none; }
+html[data-theme="light"] .chat-tools .tool-btn { background: #fff; border-color: rgba(14,116,144,.26); color: #0e7490; }
+html[data-theme="light"] .conv-search { background: #fff; }
+html[data-theme="light"] .cs-hit { background: rgba(245,158,11,.35); }
+html[data-theme="light"] .cs-hit.cur { background: #f59e0b; color: #1a1205; }
+html[data-theme="light"] .trans-box { background: #f1fbff; border-color: rgba(14,116,144,.24); }
+html[data-theme="light"] .trans-body.err { color: #b91c1c; }
+html[data-theme="light"] .trans-head button { background: #fff; }
+html[data-theme="light"] .hist-row.pinned { background: #fffbeb; border-color: rgba(161,98,7,.36); }
+html[data-theme="light"] .hist-pin.on { color: #a16207; background: #fffbeb; border-color: rgba(161,98,7,.34); }
+html[data-theme="light"] .hist-tag { color: #a16207; border-color: rgba(161,98,7,.36); }
+html[data-theme="light"] .hist-rename { background: #fff; }
+html[data-theme="light"] .off-chip { color: #a16207; background: #fffbeb; border-color: rgba(161,98,7,.32); }
+/* ---------- print sheet: the PDF export ---------- */
+#printDoc { display: none; }
+@media print {
+  html, body { background: #fff !important; }
+  body > *:not(#printDoc) { display: none !important; }
+  #printDoc { display: block !important; color: #111; background: #fff; font-size: 12pt; line-height: 1.7; }
+  #printDoc .pd-head { border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 16px; }
+  #printDoc .pd-brand { font-size: 15pt; font-weight: 800; }
+  #printDoc .pd-title { font-size: 13pt; font-weight: 700; margin-top: 6px; }
+  #printDoc .pd-meta { font-size: 9.5pt; color: #555; margin-top: 4px; }
+  #printDoc .pd-msg { margin: 0 0 14px; page-break-inside: avoid; break-inside: avoid; }
+  #printDoc .pd-who { font-size: 8.5pt; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #666; margin-bottom: 3px; }
+  #printDoc .pd-txt { white-space: pre-wrap; word-wrap: break-word; }
+  #printDoc .pd-foot { border-top: 1px solid #bbb; margin-top: 18px; padding-top: 8px; font-size: 9pt; color: #555; }
+  @page { margin: 16mm 14mm; }
+}
+
 </style>
 </head>
 <body>
@@ -686,6 +745,19 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
         <div class="chips" id="chips"></div>
       </div>
       <button class="sum-btn hidden" id="sumBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.8l1.7 4.4 4.4 1.7-4.4 1.7L11 16l-1.7-4.4L4.9 9.9l4.4-1.7z"/><path d="M18.2 14.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span data-i18n="sum_btn"></span></button>
+      <div class="off-chip hidden" id="offChip"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8.6 5.3A9.6 9.6 0 0 1 12 4.7c4.4 0 7.6 2.6 9 4.3"/><path d="M5.1 9.1A12.7 12.7 0 0 0 3 12"/><path d="M6.9 14.4a8.2 8.2 0 0 1 3.2-1.9"/><path d="M12 19.2h.01"/></svg><span data-i18n="offline_tag"></span></div>
+      <div class="chat-tools" id="chatTools">
+        <button class="tool-btn" id="csOpenBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.4 20.4"/></svg><span data-i18n="chat_search"></span></button>
+        <button class="tool-btn" id="pdfBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 3.4h7l5.2 5.2v12H6.4z"/><path d="M13.2 3.6v5.2h5.2"/><path d="M9.4 16.6h5.4"/><path d="M9.4 13.2h5.4"/></svg><span data-i18n="export_pdf"></span></button>
+      </div>
+      <div class="conv-search hidden" id="convSearchBar">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;opacity:.7"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.4 20.4"/></svg>
+        <input id="convSearchInput" type="search" autocomplete="off" spellcheck="false" />
+        <span class="cs-count" id="convSearchCount"></span>
+        <button class="mini" id="csPrev" type="button" aria-label="prev">&#8593;</button>
+        <button class="mini" id="csNext" type="button" aria-label="next">&#8595;</button>
+        <button class="mini" id="csClose" type="button" aria-label="close">&#10005;</button>
+      </div>
       <div class="messages" id="messages" aria-live="polite"></div>
     </section>
 
@@ -792,7 +864,7 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
 
       <div class="card">
         <button class="set-item" id="voiceRowBtn" type="button"><span class="set-circle c-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.7h3.3L12 5.7v12.6L7.3 14.3H4z"/><path d="M15.4 9.4a3.7 3.7 0 0 1 0 5.2"/><path d="M18 6.8a7.3 7.3 0 0 1 0 10.4"/></svg></span><span data-i18n="voice_title"></span></button>
-        <button class="set-item" id="histRowBtn" type="button"><span class="set-circle c-hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></svg></span><span data-i18n="hist_row"></span></button>
+        <button class="set-item" id="histRowBtn" type="button"><span class="set-circle c-hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.7a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.4-4.3A8.6 8.6 0 1 1 20.6 11.7Z"/></svg></span><span data-i18n="hist_row"></span></button>
         <button class="set-item" id="delAccountBtn" type="button"><span class="set-circle c-del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 7h14.8"/><path d="M9.6 7V5.5A1.5 1.5 0 0 1 11.1 4h1.8a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M6.9 7l.8 11.9A1.6 1.6 0 0 0 9.3 20.4h5.4a1.6 1.6 0 0 0 1.6-1.5L17.1 7"/><path d="M10.4 10.8v6"/><path d="M13.6 10.8v6"/></svg></span><span data-i18n="del_account"></span></button>
         <div class="row-body" id="delAccountBar"><span data-i18n="del_account_confirm"></span><span class="confirm" style="margin-top:8px"><button class="mini danger" id="delAccountYes" type="button" data-i18n="del_account_yes"></button><button class="mini" id="delAccountNo" type="button" data-i18n="cancel"></button></span></div>
       </div>
@@ -1042,6 +1114,21 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       share_sub: "صورة جاهزة بشكل التطبيق — احفظها أو ابعتها.",
       share_save: "حفظ الصورة",
       share_send: "مشاركة",
+      chat_search: "بحث في المحادثة",
+      chat_search_ph: "اكتب كلمة للبحث جوه المحادثة…",
+      cs_none: "مفيش نتيجة",
+      export_pdf: "تصدير PDF",
+      pin: "تثبيت",
+      unpin: "إلغاء التثبيت",
+      pinned_tag: "مثبتة",
+      rename: "تغيير الاسم",
+      trans: "ترجمة",
+      trans_to_en: "الترجمة — إنجليزي",
+      trans_to_ar: "الترجمة — عربي",
+      trans_fail: "مش قادر أترجم دلوقتي. جرّب تاني.",
+      trans_hide: "إخفاء",
+      offline_tag: "بدون نت — المحادثات المحفوظة شغالة",
+      offline_send: "مفيش نت دلوقتي فمش هقدر أرد. المحادثات المحفوظة شغالة عادي، وابعت تاني لما النت يرجع.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
@@ -1174,6 +1261,21 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       share_sub: "A card in the app's own style — save it or send it.",
       share_save: "Save image",
       share_send: "Share",
+      chat_search: "Search chat",
+      chat_search_ph: "Find a word in this chat…",
+      cs_none: "No match",
+      export_pdf: "Export PDF",
+      pin: "Pin",
+      unpin: "Unpin",
+      pinned_tag: "Pinned",
+      rename: "Rename",
+      trans: "Translate",
+      trans_to_en: "Translation — English",
+      trans_to_ar: "Translation — Arabic",
+      trans_fail: "Couldn't translate right now. Try again.",
+      trans_hide: "Hide",
+      offline_tag: "Offline — saved chats still work",
+      offline_send: "No network right now, so I can't reply. Your saved chats still work. Send again when you're back online.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
   };
@@ -1466,6 +1568,8 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
     renderChips();
     var hs = $("#histSearch");
     if (hs) hs.placeholder = t("hist_search");
+    var csi2 = $("#convSearchInput");
+    if (csi2) csi2.placeholder = t("chat_search_ph");
     renderHist();
 
     $("#setSub").textContent = t("set_sub");
@@ -1535,7 +1639,7 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       convs.unshift(c);
     }
     var first = chat.filter(function (m) { return m.role === "user"; })[0];
-    c.title = String((first && first.text) || t("hist_untitled")).replace(/\s+/g, " ").slice(0, 60);
+    if (!c.titleLocked) c.title = String((first && first.text) || t("hist_untitled")).replace(/\s+/g, " ").slice(0, 60);
     c.messages = chat.slice(-40);
     c.updated = Date.now();
     saveConvs();
@@ -1594,7 +1698,11 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       box.appendChild(p);
       return;
     }
-    var shown = convs.slice().sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); }).filter(function (c) {
+    var shown = convs.slice().sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return (b.updated || 0) - (a.updated || 0);
+    }).filter(function (c) {
       return !q || convHit(c, q);
     });
     if (!shown.length) {
@@ -1627,8 +1735,36 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       }
       open.addEventListener("click", function () { openConv(c.id); });
       row.appendChild(open);
+      if (c.pinned) {
+        row.classList.add("pinned");
+        var tag = document.createElement("span");
+        tag.className = "hist-tag";
+        tag.textContent = t("pinned_tag");
+        row.appendChild(tag);
+      }
       var tools = document.createElement("div");
       tools.className = "hist-tools";
+      var pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "mini hist-pin" + (c.pinned ? " on" : "");
+      pin.title = c.pinned ? t("unpin") : t("pin");
+      pin.setAttribute("aria-label", pin.title);
+      pin.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="' + (c.pinned ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 3.6h5.2l-.7 5.1 3.1 3.1v1.6h-10v-1.6l3.1-3.1z"/><path d="M12 13.4v7"/></svg>';
+      pin.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        c.pinned = !c.pinned;
+        saveConvs();
+        renderHist();
+      });
+      tools.appendChild(pin);
+      var rn = document.createElement("button");
+      rn.type = "button";
+      rn.className = "mini";
+      rn.title = t("rename");
+      rn.setAttribute("aria-label", t("rename"));
+      rn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.5 2.5 0 00-3.5-3.5L4.5 16.5 4 20z"/></svg>';
+      rn.addEventListener("click", function (ev) { ev.stopPropagation(); startRename(c, open, row); });
+      tools.appendChild(rn);
       var ex = document.createElement("button");
       ex.type = "button";
       ex.className = "mini";
@@ -1696,6 +1832,10 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
     if (!box) return;
     var hero = $("#hero");
     if (hero) hero.classList.toggle("hidden", chat.length > 0);
+    var toolsRow = $("#chatTools");
+    if (toolsRow) toolsRow.classList.toggle("hidden", !chat.length);
+    var csBar = $("#convSearchBar");
+    if (csBar && !chat.length) csBar.classList.add("hidden");
     box.innerHTML = "";
     if (!chat.length) {
       var hint = document.createElement("div");
@@ -1716,9 +1856,11 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       box.appendChild(n);
     });
     summaryBtnState();
+    applyConvSearch();
   }
 
   var ICON_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.5 2.5 0 00-3.5-3.5L4.5 16.5 4 20z"/></svg>';
+  var ICON_TRANS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 6.4h8"/><path d="M7.4 4.4v2"/><path d="M10.2 6.4c-.2 3.4-2.9 6.4-6 7.4"/><path d="M5.2 9.6c.9 2.3 3 4.1 5.4 4.7"/><path d="M13 19.6l3.5-9 3.5 9"/><path d="M14.3 16.6h4.4"/></svg>';
   var ICON_REGEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 5.5V12h-6.2"/></svg>';
 
   function actionsFor(text, index, role) {
@@ -1743,6 +1885,13 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
       copyText(text).then(function () { cp.textContent = t("copied"); setTimeout(function () { cp.textContent = t("copy"); }, 1600); });
     });
     bar.appendChild(cp);
+    var tr = document.createElement("button");
+    tr.className = "mini";
+    tr.type = "button";
+    tr.innerHTML = ICON_TRANS + "<span>" + t("trans") + "</span>";
+    tr.title = t("trans");
+    tr.addEventListener("click", function () { translateReply(text, bar.parentNode, tr); });
+    bar.appendChild(tr);
     var sp = document.createElement("button");
     sp.className = "mini";
     sp.type = "button";
@@ -1944,6 +2093,7 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
     }
     var facts = devFactsReply(text);
     if (facts) { sayLocally($("#messages"), chat, text, saveChat); return; }
+    if (navigator.onLine === false) { sayOffline(text); return; }
     var wantImage = imagePromptFrom(text);
     if (wantImage) { $("#input").value = ""; autosize(); drawImageInto($("#messages"), chat, wantImage, saveChat); return; }
     if (!hasKey()) { switchTab("settings"); showStatus("wait", t("key_needed")); return; }
@@ -3239,8 +3389,292 @@ html[data-theme="light"] #delBar { background: #fff1f2; color: #b91c1c; }
     $("#shareSend").addEventListener("click", sendShareImage);
     $("#shareClose").addEventListener("click", function () { $("#shareSheet").classList.add("hidden"); });
     $("#shareSheet").addEventListener("click", function (e) { if (e.target === $("#shareSheet")) $("#shareSheet").classList.add("hidden"); });
+    var cob = $("#csOpenBtn");
+    if (cob) cob.addEventListener("click", function () {
+      var bar = $("#convSearchBar");
+      if (!bar || bar.classList.contains("hidden")) csOpen(); else csClose();
+    });
+    var csi = $("#convSearchInput");
+    if (csi) csi.addEventListener("input", function () {
+      csState.q = csi.value;
+      csState.idx = 0;
+      renderChat();
+    });
+    if (csi) csi.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); csGo(e.shiftKey ? -1 : 1); }
+      else if (e.key === "Escape") { e.preventDefault(); csClose(); }
+    });
+    if ($("#csNext")) $("#csNext").addEventListener("click", function () { csGo(1); });
+    if ($("#csPrev")) $("#csPrev").addEventListener("click", function () { csGo(-1); });
+    if ($("#csClose")) $("#csClose").addEventListener("click", csClose);
+    if ($("#pdfBtn")) $("#pdfBtn").addEventListener("click", function () { exportPDF(currentId); });
+    refreshOffline();
     summaryBtnState();
   }
+
+
+  /* ---------------- third batch: translate, in-chat search, PDF, pin, offline ---------------- */
+
+  /* One tap on a reply: translate it the other way round (Arabic <-> English).
+     Uses the configured provider when there is a key, and the keyless free
+     endpoint otherwise, so the button still works on a fresh install. */
+  function keylessAsk(system, user, done) {
+    fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai",
+        stream: false,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }]
+      })
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var ch = j && j.choices && j.choices[0];
+        done(String((ch && ch.message && ch.message.content) || "").trim());
+      })
+      .catch(function () { done(""); });
+  }
+
+  function translateReply(text, node, btn) {
+    if (!node) return;
+    var old = node.querySelector(".trans-box");
+    if (old) { old.parentNode.removeChild(old); if (btn) btn.classList.remove("on"); return; }
+    var toAr = !hasArabic(text);
+    var box = document.createElement("div");
+    box.className = "trans-box";
+    var head = document.createElement("div");
+    head.className = "trans-head";
+    var lbl = document.createElement("span");
+    lbl.textContent = toAr ? t("trans_to_ar") : t("trans_to_en");
+    var x = document.createElement("button");
+    x.type = "button";
+    x.textContent = t("trans_hide");
+    x.addEventListener("click", function () {
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (btn) btn.classList.remove("on");
+    });
+    head.appendChild(lbl);
+    head.appendChild(x);
+    var body = document.createElement("div");
+    body.className = "trans-body";
+    body.setAttribute("dir", toAr ? "rtl" : "ltr");
+    body.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    box.appendChild(head);
+    box.appendChild(body);
+    var acts = node.querySelector(".msg-actions");
+    if (acts) node.insertBefore(box, acts); else node.appendChild(box);
+    if (btn) btn.classList.add("on");
+    var sys = toAr
+      ? "ترجم النص التالي إلى العربية الفصحى البسيطة. حافظ على المعنى والتنسيق (النقاط والعناوين). اكتب الترجمة فقط بلا أي شرح."
+      : "Translate the text below into clear natural English. Keep the meaning and the formatting (bullets, headings). Output only the translation, no commentary.";
+    var src = String(text || "").slice(0, 8000);
+    var show = function (out, err) {
+      var txt = String(out || "").trim();
+      if (err || !txt) {
+        body.classList.add("err");
+        body.textContent = t("trans_fail");
+        return;
+      }
+      body.classList.remove("err");
+      body.innerHTML = renderMd(txt);
+    };
+    if (hasKey()) {
+      streamChat([{ role: "system", content: sys }, { role: "user", content: src }], {})
+        .then(function (out) { show(out, null); })
+        .catch(function (e) { show("", e); });
+    } else {
+      keylessAsk(sys, src, function (out) { show(out, null); });
+    }
+  }
+
+  /* Search inside the open conversation: every match is marked, and the counter
+     walks through them. */
+  var csState = { q: "", idx: 0, hits: [] };
+
+  function csOpen() {
+    var bar = $("#convSearchBar");
+    if (!bar) return;
+    bar.classList.remove("hidden");
+    $("#csOpenBtn").classList.add("on");
+    var inp = $("#convSearchInput");
+    if (inp) { inp.focus(); if (inp.value && !csState.q) csState.q = inp.value; }
+    renderChat();
+  }
+  function csClose() {
+    var bar = $("#convSearchBar");
+    if (bar) bar.classList.add("hidden");
+    $("#csOpenBtn").classList.remove("on");
+    var inp = $("#convSearchInput");
+    if (inp) inp.value = "";
+    csState = { q: "", idx: 0, hits: [] };
+    $("#convSearchCount").textContent = "";
+    renderChat();
+  }
+  function markMatches(root, q, hits) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) {
+      var p = n.parentNode;
+      if (!p || !n.nodeValue) continue;
+      if (p.closest && p.closest(".msg-actions, .who, .trans-box, .sum-card, .empty-state")) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      var txt = node.nodeValue, low = txt.toLowerCase(), i = low.indexOf(q);
+      if (i < 0) return;
+      var frag = document.createDocumentFragment(), last = 0;
+      while (i >= 0) {
+        if (i > last) frag.appendChild(document.createTextNode(txt.slice(last, i)));
+        var m = document.createElement("mark");
+        m.className = "cs-hit";
+        m.textContent = txt.slice(i, i + q.length);
+        frag.appendChild(m);
+        hits.push(m);
+        last = i + q.length;
+        i = low.indexOf(q, last);
+      }
+      if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  function applyConvSearch() {
+    var bar = $("#convSearchBar");
+    var count = $("#convSearchCount");
+    var q = csState.q.trim().toLowerCase();
+    csState.hits = [];
+    if (!q || !bar || bar.classList.contains("hidden")) { if (count) count.textContent = ""; return; }
+    var box = $("#messages");
+    if (box) markMatches(box, q, csState.hits);
+    if (!csState.hits.length) { if (count) count.textContent = t("cs_none"); return; }
+    if (csState.idx >= csState.hits.length) csState.idx = 0;
+    if (csState.idx < 0) csState.idx = csState.hits.length - 1;
+    csPaint(false);
+  }
+  function csPaint(scroll) {
+    if (!csState.hits.length) return;
+    csState.hits.forEach(function (m, i) { m.classList.toggle("cur", i === csState.idx); });
+    var cur = csState.hits[csState.idx];
+    if (scroll !== false && cur && cur.scrollIntoView) cur.scrollIntoView({ behavior: "smooth", block: "center" });
+    var count = $("#convSearchCount");
+    if (count) count.textContent = (csState.idx + 1) + " / " + csState.hits.length;
+  }
+  function csGo(delta) {
+    if (!csState.hits.length) return;
+    csState.idx = (csState.idx + delta + csState.hits.length) % csState.hits.length;
+    csPaint(true);
+  }
+
+  /* Rename in place: the title becomes an input, Enter or leaving it saves. */
+  function startRename(c, open, row) {
+    if (row.querySelector(".hist-rename")) return;
+    var inp = document.createElement("input");
+    inp.className = "hist-rename";
+    inp.type = "text";
+    inp.value = c.title || t("hist_untitled");
+    inp.setAttribute("dir", "auto");
+    inp.setAttribute("maxlength", "80");
+    open.classList.add("hidden");
+    row.insertBefore(inp, open);
+    inp.focus();
+    inp.select();
+    var finished = false;
+    var done = function (save) {
+      if (finished) return;
+      finished = true;
+      var v = String(inp.value || "").replace(/\s+/g, " ").trim();
+      if (save && v) {
+        c.title = v.slice(0, 80);
+        c.titleLocked = true;
+        saveConvs();
+      }
+      renderHist();
+    };
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); done(true); }
+      else if (e.key === "Escape") { e.preventDefault(); done(false); }
+    });
+    inp.addEventListener("blur", function () { done(true); });
+    inp.addEventListener("click", function (e) { e.stopPropagation(); });
+  }
+
+  /* PDF: a clean print sheet of the whole conversation, so the browser's own
+     "Save as PDF" makes a real file with the Arabic shaped correctly. */
+  function printSheet(c) {
+    var old = document.getElementById("printDoc");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var doc = document.createElement("div");
+    doc.id = "printDoc";
+    var head = document.createElement("div");
+    head.className = "pd-head";
+    var brand = document.createElement("div");
+    brand.className = "pd-brand";
+    brand.textContent = "Omar AI";
+    var title = document.createElement("div");
+    title.className = "pd-title";
+    title.setAttribute("dir", "auto");
+    title.textContent = c.title || t("hist_untitled");
+    var meta = document.createElement("div");
+    meta.className = "pd-meta";
+    meta.textContent = pdStamp(c.updated || Date.now());
+    head.appendChild(brand);
+    head.appendChild(title);
+    head.appendChild(meta);
+    doc.appendChild(head);
+    (c.messages || []).forEach(function (m) {
+      var row = document.createElement("div");
+      row.className = "pd-msg " + (m.role === "user" ? "user" : "ai");
+      row.setAttribute("dir", "auto");
+      var who = document.createElement("div");
+      who.className = "pd-who";
+      who.textContent = m.role === "user" ? t("you") : t("ai");
+      var tx = document.createElement("div");
+      tx.className = "pd-txt";
+      tx.textContent = String(m.text || "");
+      row.appendChild(who);
+      row.appendChild(tx);
+      doc.appendChild(row);
+    });
+    var foot = document.createElement("div");
+    foot.className = "pd-foot";
+    foot.setAttribute("dir", "auto");
+    foot.textContent = t("credits_dev") + " · 01070111316";
+    doc.appendChild(foot);
+    document.body.appendChild(doc);
+    return doc;
+  }
+  function pdStamp(ts) {
+    var d = new Date(ts || Date.now());
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "  " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function exportPDF(id) {
+    var c = convs.filter(function (x) { return x.id === id; })[0];
+    if (!c) c = { id: id, title: currentConv() ? currentConv().title : "", messages: chat, updated: Date.now() };
+    if (!c || !(c.messages || []).length) return;
+    printSheet(c);
+    setTimeout(function () { window.print(); }, 80);
+  }
+
+  /* Offline: the app opens from the cache and the saved chats come straight from
+     the device, so say so instead of failing on a request. */
+  function refreshOffline() {
+    var chip = $("#offChip");
+    if (!chip) return;
+    chip.classList.toggle("hidden", navigator.onLine !== false);
+  }
+  function sayOffline(text) {
+    var inp = $("#input");
+    if (inp) { inp.value = ""; autosize(); }
+    var box = $("#messages");
+    if (!box) return;
+    var es = box.querySelector(".empty-state");
+    if (es) es.remove();
+    box.appendChild(bubbleNode("user", text));
+    box.appendChild(bubbleNode("assistant", t("offline_send")));
+    scrollBottom();
+  }
+  window.addEventListener("online", refreshOffline);
+  window.addEventListener("offline", refreshOffline);
 
   /* ---------------- init ---------------- */
   loadSettings();
