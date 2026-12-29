@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Omar AI</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <div class="aurora" aria-hidden="true"></div>
+
+    <header class="top">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <defs>
+              <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a78bfa" />
+                <stop offset="1" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#mg)" d="M12 2.4l2.35 5.75 6.15.44-4.75 4.02 1.5 6.04L12 15.3l-5.25 3.35 1.5-6.04L3.5 8.59l6.15-.44z" />
+          </svg>
+        </div>
+        <div class="brand-txt">
+          <h1>Omar AI</h1>
+          <p data-i18n="tagline"></p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="langBtn" class="icon-btn" type="button" title="AR / EN">EN</button>
+        <button id="settingsBtn" class="icon-btn" type="button" title="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="12" r="3.1" />
+            <path d="M19.4 15a1.6 1.6 0 00.32 1.77l.06.06a1.9 1.9 0 11-2.7 2.7l-.06-.06a1.6 1.6 0 00-1.77-.32 1.6 1.6 0 00-.97 1.47V21a1.9 1.9 0 11-3.8 0v-.1a1.6 1.6 0 00-1.05-1.47 1.6 1.6 0 00-1.77.32l-.06.06a1.9 1.9 0 11-2.7-2.7l.06-.06A1.6 1.6 0 004.6 15a1.6 1.6 0 00-1.47-.97H3a1.9 1.9 0 110-3.8h.1A1.6 1.6 0 004.6 9.2a1.6 1.6 0 00-.32-1.77l-.06-.06a1.9 1.9 0 112.7-2.7l.06.06A1.6 1.6 0 009 4.6a1.6 1.6 0 00.97-1.47V3a1.9 1.9 0 113.8 0v.1A1.6 1.6 0 0014.8 4.6a1.6 1.6 0 001.77-.32l.06-.06a1.9 1.9 0 112.7 2.7l-.06.06A1.6 1.6 0 0019.4 9c.13.4.44.75.87.94H21a1.9 1.9 0 110 3.8h-.1a1.6 1.6 0 00-1.5.97z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="setup" class="setup hidden">
+      <div class="setup-card">
+        <h2 data-i18n="empty_title"></h2>
+        <p class="setup-desc" data-i18n="empty_desc"></p>
+        <ol class="setup-steps">
+          <li data-i18n="onb_1"></li>
+          <li data-i18n="onb_2"></li>
+          <li data-i18n="onb_3"></li>
+        </ol>
+        <button id="setupCta" class="cta" type="button" data-i18n="empty_cta"></button>
+        <p class="setup-hint" data-i18n="empty_hint"></p>
+      </div>
+    </section>
+
+    <main id="main" class="main">
+      <nav class="tabs" role="tablist">
+        <button class="tab is-active" data-tab="chat" role="tab" type="button" data-i18n="tab_chat"></button>
+        <button class="tab" data-tab="tools" role="tab" type="button" data-i18n="tab_tools"></button>
+        <button class="tab" data-tab="saved" role="tab" type="button" data-i18n="tab_history"></button>
+      </nav>
+
+      <section id="panel-chat" class="panel is-active" role="tabpanel">
+        <div class="pagechip" id="pageChip" hidden>
+          <span class="dot"></span>
+          <span id="pageChipText" class="pagechip-txt"></span>
+        </div>
+        <div class="hero" id="hero">
+          <div class="hero-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26">
+              <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a78bfa" /><stop offset="1" stop-color="#22d3ee" />
+              </linearGradient></defs>
+              <path fill="url(#hg)" d="M12 2.4l2.35 5.75 6.15.44-4.75 4.02 1.5 6.04L12 15.3l-5.25 3.35 1.5-6.04L3.5 8.59l6.15-.44z" />
+            </svg>
+          </div>
+          <p class="hero-title">Omar AI</p>
+          <p class="hero-sub" data-i18n="hero_sub"></p>
+        </div>
+        <div class="messages" id="messages"></div>
+        <div class="chips" id="chips">
+          <button class="chip" type="button" data-act="summarize" data-i18n="tool_summarize"></button>
+          <button class="chip" type="button" data-act="keypoints" data-i18n="tool_keypoints"></button>
+          <button class="chip" type="button" data-act="translatePage" data-i18n="tool_translate"></button>
+        </div>
+      </section>
+
+      <section id="panel-tools" class="panel" role="tabpanel">
+        <p class="hint" data-i18n="tools_hint"></p>
+        <div class="grid" id="toolGrid"></div>
+      </section>
+
+      <section id="panel-saved" class="panel" role="tabpanel">
+        <div id="savedList" class="saved"></div>
+      </section>
+    </main>
+
+    <footer class="composer" id="composer">
+      <div class="row">
+        <button id="usePageBtn" class="attach-btn" type="button" aria-pressed="false" title="Attach page">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M9 12.5V7a3 3 0 016 0v8a5 5 0 01-10 0V8.5" />
+          </svg>
+          <span data-i18n="attach_page"></span>
+        </button>
+        <textarea id="input" rows="1" data-i18n-ph="composer_ph"></textarea>
+        <button id="sendBtn" class="send" type="button" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+            <path d="M3.4 20.4l17.5-8.4a.6.6 0 000-1.1L3.4 2.6a.6.6 0 00-.85.7L4.6 10 13 11.5 4.6 13l-2.05 6.7a.6.6 0 00.85.7z" />
+          </svg>
+        </button>
+        <button id="stopBtn" class="send stop" type="button" title="Stop" hidden>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+        </button>
+      </div>
+    </footer>
+
+    <footer class="credits">
+      <span class="credits-dev" id="creditsDev"></span>
+      <span class="sep">·</span>
+      <a class="credits-phone" href="tel:01070111316">01070111316</a>
+    </footer>
+  </div>
+
+  <script src="strings.js"></script>
+  <script src="prompts.js"></script>
+  <script src="markdown.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

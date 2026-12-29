@@ -1,0 +1,233 @@
+/* Omar AI - in-page panel styles. Scoped to #omar-ai-root so the host page can't bleed in. */
+#omar-ai-root,
+#omar-ai-root * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: "Segoe UI", "Cairo", "Tajawal", "Noto Sans Arabic", system-ui, -apple-system, Tahoma, sans-serif;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  float: none;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#omar-ai-root {
+  position: fixed;
+  z-index: 2147483646;
+  bottom: 22px;
+  inset-inline-end: 22px;
+  width: 404px;
+  max-width: calc(100vw - 28px);
+  color: #e9eefb;
+  font-size: 13.5px;
+  direction: inherit;
+}
+
+#omar-ai-root .oa-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(72vh, 620px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(165deg, #131a2b 0%, #0d1220 58%, #0b1020 100%);
+  box-shadow: 0 24px 60px -18px rgba(4, 8, 20, 0.75), 0 0 0 1px rgba(139, 92, 246, 0.28),
+    0 0 42px -12px rgba(34, 211, 238, 0.35);
+  animation: oa-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes oa-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+#omar-ai-root .oa-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(120deg, rgba(139, 92, 246, 0.18), rgba(34, 211, 238, 0.1));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+#omar-ai-root .oa-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  flex: 0 0 auto;
+}
+
+#omar-ai-root .oa-head-text { flex: 1 1 auto; min-width: 0; }
+
+#omar-ai-root .oa-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f7ff;
+  letter-spacing: 0.2px;
+}
+
+#omar-ai-root .oa-sub {
+  font-size: 11.5px;
+  color: #93a1bd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#omar-ai-root .oa-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #b9c4da;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+#omar-ai-root .oa-close:hover { background: rgba(244, 63, 94, 0.22); color: #ffe3e8; }
+
+#omar-ai-root .oa-body {
+  padding: 14px 16px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1 1 auto;
+}
+
+#omar-ai-root .oa-md { color: #dfe6f5; font-size: 13.5px; }
+
+#omar-ai-root .oa-md .oa-p { margin: 0 0 9px; }
+#omar-ai-root .oa-md .oa-p:last-child { margin-bottom: 0; }
+
+#omar-ai-root .oa-md .oa-h {
+  font-size: 13px;
+  font-weight: 700;
+  color: #a5b4fc;
+  margin: 14px 0 6px;
+  letter-spacing: 0.2px;
+}
+#omar-ai-root .oa-md .oa-h:first-child { margin-top: 0; }
+
+#omar-ai-root .oa-md .oa-list { margin: 0 0 9px; padding-inline-start: 20px; }
+#omar-ai-root .oa-md .oa-list li { margin: 3px 0; }
+
+#omar-ai-root .oa-md strong { color: #ffffff; font-weight: 700; }
+#omar-ai-root .oa-md em { color: #c7d2fe; font-style: italic; }
+
+#omar-ai-root .oa-md .oa-code {
+  background: rgba(139, 92, 246, 0.18);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #d8e2ff;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+#omar-ai-root .oa-md .oa-pre {
+  background: rgba(6, 10, 20, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+}
+#omar-ai-root .oa-md .oa-pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #cfe3ff;
+  background: none;
+  padding: 0;
+}
+
+#omar-ai-root .oa-md .oa-quote {
+  border-inline-start: 3px solid rgba(34, 211, 238, 0.6);
+  padding-inline-start: 10px;
+  color: #b6c2d9;
+  margin: 0 0 9px;
+}
+
+#omar-ai-root .oa-md .oa-hr {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 12px 0;
+}
+
+#omar-ai-root .oa-md .oa-link { color: #67e8f9; text-decoration: underline; }
+
+#omar-ai-root .oa-skeleton { display: flex; flex-direction: column; gap: 9px; padding: 4px 0; }
+#omar-ai-root .oa-skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  background-size: 200% 100%;
+  animation: oa-shimmer 1.25s linear infinite;
+}
+#omar-ai-root .oa-skeleton span:nth-child(2) { width: 88%; }
+#omar-ai-root .oa-skeleton span:nth-child(3) { width: 62%; }
+
+@keyframes oa-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+#omar-ai-root .oa-error {
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #ffd7de;
+  font-size: 12.5px;
+}
+
+#omar-ai-root .oa-foot {
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(8, 12, 22, 0.6);
+}
+
+#omar-ai-root .oa-btns { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+#omar-ai-root .oa-btns button {
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #dbe4f7;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: background 140ms ease, transform 140ms ease;
+}
+#omar-ai-root .oa-btns button:hover { background: rgba(255, 255, 255, 0.13); }
+#omar-ai-root .oa-btns button:active { transform: translateY(1px); }
+#omar-ai-root .oa-btns button.oa-ok {
+  background: rgba(34, 197, 94, 0.2);
+  color: #bbf7d0;
+  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.4);
+}
+#omar-ai-root .oa-btns .oa-stop { color: #fecdd3; background: rgba(244, 63, 94, 0.14); }
+#omar-ai-root .oa-btns button[hidden] { display: none; }
+
+#omar-ai-root .oa-credit {
+  font-size: 10.5px;
+  color: #6b7a96;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 480px) {
+  #omar-ai-root { width: calc(100vw - 20px); bottom: 10px; inset-inline-end: 10px; }
+}

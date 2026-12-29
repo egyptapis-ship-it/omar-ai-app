@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Omar AI</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="bg-aurora" aria-hidden="true"></div>
+
+  <div class="page">
+    <header class="head">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <defs>
+              <linearGradient id="og" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a78bfa" />
+                <stop offset="1" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#og)" d="M12 2.4l2.35 5.75 6.15.44-4.75 4.02 1.5 6.04L12 15.3l-5.25 3.35 1.5-6.04L3.5 8.59l6.15-.44z" />
+          </svg>
+        </div>
+        <div>
+          <h1>Omar AI</h1>
+          <p data-i18n="opt_sub"></p>
+        </div>
+      </div>
+      <div class="lang-switch">
+        <button id="langAr" type="button" class="pill">العربية</button>
+        <button id="langEn" type="button" class="pill">English</button>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="field">
+        <label for="apiKey" data-i18n="opt_key"></label>
+        <div class="input-wrap">
+          <input id="apiKey" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="opt_key_ph" />
+          <button id="toggleKey" type="button" class="ghost" data-i18n="opt_key_show"></button>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="baseUrl" data-i18n="opt_base"></label>
+          <input id="baseUrl" type="text" autocomplete="off" spellcheck="false" dir="ltr" />
+        </div>
+        <div class="field">
+          <label for="model" data-i18n="opt_model"></label>
+          <input id="model" type="text" autocomplete="off" spellcheck="false" dir="ltr" data-i18n-ph="opt_model_ph" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="opt_preset"></label>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="langSel" data-i18n="opt_lang"></label>
+          <select id="langSel">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="temp" data-i18n="opt_temp"></label>
+          <div class="range-row">
+            <input id="temp" type="range" min="0" max="1" step="0.1" />
+            <output id="tempOut">0.4</output>
+          </div>
+        </div>
+      </div>
+
+      <label class="switch">
+        <input id="stream" type="checkbox" />
+        <span class="track"><span class="knob"></span></span>
+        <span class="switch-label" data-i18n="opt_stream"></span>
+      </label>
+
+      <div class="actions">
+        <button id="saveBtn" type="button" class="primary" data-i18n="opt_save"></button>
+        <button id="testBtn" type="button" class="secondary" data-i18n="opt_test"></button>
+        <button id="resetBtn" type="button" class="linkbtn" data-i18n="opt_reset"></button>
+      </div>
+      <div id="status" class="status" role="status"></div>
+    </main>
+
+    <section class="info">
+      <h2 data-i18n="opt_privacy_t"></h2>
+      <p data-i18n="opt_privacy_d"></p>
+    </section>
+
+    <section class="info">
+      <h2 data-i18n="opt_usage"></h2>
+      <p data-i18n="opt_usage_d"></p>
+    </section>
+  </div>
+
+  <footer class="credits">
+    <span id="creditsDev"></span>
+    <span class="sep">·</span>
+    <a href="tel:01070111316">01070111316</a>
+  </footer>
+
+  <script src="strings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

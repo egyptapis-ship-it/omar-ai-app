@@ -1,0 +1,20 @@
+# Build output
+dist/
+*.zip
+
+# Local preview harnesses used while developing the UI
+src/__preview*.html
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+.vscode/
+.idea/
+
+# Never commit secrets (the extension stores keys in chrome.storage, not files)
+.env
+.env.*
+*.pem
+secrets.json
