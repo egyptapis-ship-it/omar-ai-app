@@ -5307,14 +5307,15 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   /* Which provider's speech the key can reach. Only these two answer a browser
      with CORS headers, which is what a static page needs. */
-  function ttsEngine() {
-    if (!ttsPref.natural) return "";
+  function ttsKeyProvider() {
     if (!String(settings.apiKey || "").trim()) return "";
     var base = String(settings.baseUrl || "").toLowerCase();
     if (base.indexOf("groq.com") >= 0) return "groq";
     if (base.indexOf("generativelanguage.googleapis.com") >= 0) return "gemini";
     return "";
   }
+  /* What will actually speak: the switch has to be on as well as the key. */
+  function ttsEngine() { return ttsPref.natural ? ttsKeyProvider() : ""; }
   function naturalReady() { return !!ttsEngine(); }
   function ttsEngineLabel() {
     var e = ttsEngine();
@@ -5774,11 +5775,11 @@ window.dispatchEvent(new Event("oafb-ready"));
       var bt = document.createElement("b");
       bt.textContent = t("tts_natural");
       var bs = document.createElement("span");
-      bs.textContent = ttsEngine() ? t("tts_off") : t("tts_needs");
+      bs.textContent = ttsKeyProvider() ? t("tts_off") : t("tts_needs");
       bb.appendChild(bt);
       bb.appendChild(bs);
       bb.addEventListener("click", function () {
-        if (!ttsEngine()) {
+        if (!ttsKeyProvider()) {
           $("#voiceSheet").classList.add("hidden");
           switchTab("settings");
           showStatus("bad", t("tts_noengine"));
