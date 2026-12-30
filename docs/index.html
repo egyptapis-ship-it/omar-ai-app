@@ -193,11 +193,18 @@ input.in, select.in, textarea.in {
 input.in:focus, select.in:focus, textarea.in:focus { border-color: rgba(139,92,246,.55); box-shadow: 0 0 0 3px rgba(139,92,246,.13); }
 textarea.in { min-height: 130px; resize: vertical; line-height: 1.55; }
 .key-wrap { position: relative; }
-.key-wrap input { padding-inline-end: 62px; }
+.key-wrap input { padding-inline-end: 46px; }
 .key-eye {
-  position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%);
-  font-size: 11.5px; font-weight: 700; color: var(--mut); padding: 7px 9px; border-radius: 8px;
+  position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0; border-radius: 9px;
+  color: var(--mut); background: transparent; -webkit-tap-highlight-color: transparent;
 }
+.key-eye svg { width: 18px; height: 18px; display: block; }
+.key-eye .eye-off { display: none; }
+.key-eye.on { color: var(--txt); }
+.key-eye.on .eye-on { display: none; }
+.key-eye.on .eye-off { display: block; }
 .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .preset {
   padding: 9px 13px; border-radius: 11px; font-size: 13px; font-weight: 600;
@@ -1007,7 +1014,7 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
           <label class="lbl" id="keyLbl" for="apiKey"></label>
           <div class="key-wrap">
             <input id="apiKey" class="in" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_..." />
-            <button class="key-eye" id="eyeBtn" type="button">👁</button>
+            <button class="key-eye" id="eyeBtn" type="button"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10 10 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg></button>
           </div>
         </div>
         <div class="field">
@@ -1258,7 +1265,10 @@ html[data-theme="light"] .u-badge.susp { color: #a16207; }
     </div>
     <div class="field" id="devPassField">
       <label class="lbl" for="devPass" data-i18n="dev_pass_lbl"></label>
-      <input id="devPass" class="in" type="password" autocomplete="current-password" spellcheck="false" placeholder="" />
+      <div class="key-wrap">
+        <input id="devPass" class="in" type="password" autocomplete="current-password" spellcheck="false" placeholder="" />
+        <button class="key-eye" type="button"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10 10 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg></button>
+      </div>
     </div>
     <div class="status" id="devStatus"></div>
     <div class="btns">
@@ -1481,6 +1491,8 @@ window.dispatchEvent(new Event("oafb-ready"));
       dev_name_ph: "Omar",
       dev_pass_lbl: "الباسورد",
       dev_pass_ph: "الباسورد",
+      pw_show: "إظهار كلمة المرور",
+      pw_hide: "إخفاء كلمة المرور",
       dev_login: "دخول",
       dev_logout: "تسجيل خروج",
       dev_wrong: "الاسم أو الباسورد غلط.",
@@ -1782,6 +1794,8 @@ window.dispatchEvent(new Event("oafb-ready"));
       dev_name_ph: "Omar",
       dev_pass_lbl: "Password",
       dev_pass_ph: "Password",
+      pw_show: "Show password",
+      pw_hide: "Hide password",
       dev_login: "Log in",
       dev_logout: "Log out",
       dev_wrong: "Wrong name or password.",
@@ -2032,6 +2046,34 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   var lang = "ar";
   function t(k) { return (STR[lang] && STR[lang][k]) || STR.ar[k] || k; }
+
+  /* ---------------- password fields: one eye, everywhere ----------------
+     Every password input sits in a .key-wrap with a .key-eye button beside it.
+     The button flips the input between password and text, so he can read what
+     he typed and hide it again. One delegated handler below covers fields that
+     are built after load too. */
+  var EYE_SVG = '<svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10 10 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+  function pwEye(btn) {
+    var on = btn.classList.contains("on");
+    var lbl = t(on ? "pw_hide" : "pw_show");
+    btn.setAttribute("aria-label", lbl);
+    btn.setAttribute("title", lbl);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  function pwEyes() { $$(".key-eye").forEach(pwEye); }
+  /* Wrap a password input with its eye. Safe to call more than once. */
+  function pwWrap(input) {
+    if (!input) return input;
+    var p = input.parentNode;
+    if (p && p.classList && p.classList.contains("key-wrap")) return input;
+    var w = document.createElement("div");
+    w.className = "key-wrap";
+    p.insertBefore(w, input);
+    w.appendChild(input);
+    w.insertAdjacentHTML("beforeend", '<button class="key-eye" type="button">' + EYE_SVG + '</button>');
+    pwEye(w.querySelector(".key-eye"));
+    return input;
+  }
 
   /* ---------------- storage ---------------- */
   var LS_SET = "omarai.settings.v1", LS_CHAT = "omarai.chat.v1", LS_LANG = "omarai.lang";
@@ -4326,6 +4368,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       i.autocomplete = r[2];
       f.appendChild(l);
       f.appendChild(i);
+      pwWrap(i);
       wrap.appendChild(f);
     });
     var st = document.createElement("div");
@@ -4450,6 +4493,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     if (value) i.value = value;
     f.appendChild(l);
     f.appendChild(i);
+    if (type === "password") pwWrap(i);
     return f;
   }
 
@@ -4928,7 +4972,8 @@ window.dispatchEvent(new Event("oafb-ready"));
     openPanel(t("prov_row"), null);
     var body = $("#setPanelBody");
     body.innerHTML = '<div class="field"><label class="lbl">' + t("prov_pass_lbl") + '</label>' +
-      '<input id="provPass" class="in" type="password" autocomplete="current-password" /></div>' +
+      '<div class="key-wrap"><input id="provPass" class="in" type="password" autocomplete="current-password" />' +
+      '<button class="key-eye" type="button">' + EYE_SVG + '</button></div></div>' +
       '<div class="status" id="provStatus"></div>' +
       '<div class="btns"><button class="btn primary grow" id="provGo" type="button">' + t("prov_enter") + '</button></div>' +
       '<p class="note">' + t("prov_scope_note") + '</p>';
@@ -5436,10 +5481,24 @@ window.dispatchEvent(new Event("oafb-ready"));
         $$(".preset").forEach(function (x) { x.classList.toggle("on", x === b); });
       });
     });
-    $("#eyeBtn").addEventListener("click", function () {
-      var f = $("#apiKey");
-      f.type = f.type === "password" ? "text" : "password";
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(".key-eye") : null;
+      if (!b) return;
+      var box = b.parentNode;
+      var f = box ? box.querySelector("input") : null;
+      if (!f) return;
+      e.preventDefault();
+      var show = f.type === "password";
+      f.type = show ? "text" : "password";
+      b.classList.toggle("on", show);
+      pwEye(b);
+      try {
+        f.focus({ preventScroll: true });
+        var n = f.value.length;
+        f.setSelectionRange(n, n);
+      } catch (err) {}
     });
+    pwEyes();
     $("#testBtn").addEventListener("click", testConnection);
     $("#saveBtn").addEventListener("click", saveForm);
   }
