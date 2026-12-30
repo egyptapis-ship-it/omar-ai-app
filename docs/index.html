@@ -1488,6 +1488,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       img_need_prompt: "اكتب وصف الصورة الأول.",
       img_fail: "تعذّر توليد الصورة. جرّب وصف تاني، أو جرّب تاني بعد شوية.",
       img_rate: "خدمة الصور المجانية بتسمح بصورة واحدة كل 45 ثانية. استنى حوالي %s ثانية وجرب تاني.",
+      img_waiting: "الحصة المجانية مشغولة دلوقتي. هستنى %s ثانية وأجرب تاني لوحدي…",
       img_busy: "خدمة الصور مشغولة دلوقتي. استنى لحظات وجرّب تاني.",
       img_slow: "توليد الصورة خد وقت أطول من المتوقع. جرّب تاني.",
       img_download: "تحميل الصورة",
@@ -1804,6 +1805,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       img_need_prompt: "Type a description first.",
       img_fail: "Could not generate the image. Try another description, or try again in a bit.",
       img_rate: "The free image service allows one image every 45 seconds. Wait about %s seconds and try again.",
+      img_waiting: "The free window is busy right now. Waiting %s seconds and trying again on my own…",
       img_busy: "The free image service is busy right now. Try again in a moment.",
       img_slow: "The image took longer than expected. Try again.",
       img_download: "Download image",
@@ -3603,7 +3605,13 @@ window.dispatchEvent(new Event("oafb-ready"));
   function saveImgProv() {
     try { writeJSON(LS_IMGPROV, imgProv); } catch (e) {}
   }
+  /* A worker that has just answered "daily allowance used up" is not asked
+     again for the rest of this session: the allowance refills on Cloudflare's
+     clock, not on a retry, and every ask costs the person a wait before the
+     free service is tried instead. */
+  var cfDeadUntil = 0;
   function cfReady() {
+    if (cfDeadUntil && Date.now() < cfDeadUntil) return false;
     return imgProv.provider === "cloudflare" && /^https:\/\//i.test(String(imgProv.worker || "").trim());
   }
 
@@ -3693,31 +3701,52 @@ window.dispatchEvent(new Event("oafb-ready"));
     });
   }
 
-  /* The free image service answers a used-up rate window with a picture of its
-     own ("Free limit reached") rather than an error, and an <img> tag shows it
-     as if it were the result. Fetch first, so that case reads as the rate limit
-     it is; if the fetch itself is refused, fall back to loading the picture
-     directly. */
-  function loadPollinations(url, timeoutMs) {
+  /* One request to the free image service, with its rate window handled where
+     it happens.
+
+     Two things about this endpoint, both learned from the live service:
+     - The model it used is no longer readable from a page: the service does not
+       list that header in Access-Control-Expose-Headers, so a cross-origin
+       fetch sees it as absent. A successful picture is therefore any 200 whose
+       body is an image, never a header.
+     - A used-up window comes back as 402 with a Retry-After in seconds, so the
+       app waits that long and asks again by itself instead of handing the wait
+       to the person. Only a wait too long to sit through is reported.
+     A placeholder the service paints instead of a picture is a few hundred
+     bytes, so anything under 2 KB is treated as no picture. */
+  function pollinationsFetch(url, timeoutMs, onWait, triesLeft) {
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeoutMs || 90000);
     return fetch(url, { mode: "cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) {
         clearTimeout(timer);
         var ct = String(res.headers.get("content-type") || "");
-        /* A real generation carries the model it used. Pollinations answers a
-           used-up rate window with a picture of its own (402) and, when the
-           free service is saturated, with a "busy" picture; neither carries
-           that header. Nothing it marks as a placeholder is ever painted. */
-        var used = String(res.headers.get("x-model-used") || "");
-        if (!res.ok || ct.indexOf("image/") !== 0 || !used) {
-          var err = new Error(res.status === 402 || res.status === 429 ? "RATE" : "BUSY");
-          err.status = res.status;
-          err.retry = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
-          throw err;
-        }
-        return res.blob();
+        if (res.ok && ct.indexOf("image/") === 0) return res.blob();
+        var err = new Error(res.status === 402 || res.status === 429 ? "RATE" : "BUSY");
+        err.status = res.status;
+        err.retry = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
+        throw err;
       })
+      .then(function (blob) {
+        if (!blob || blob.size < 2048) throw new Error("BUSY");
+        return blob;
+      })
+      .catch(function (e) {
+        clearTimeout(timer);
+        var left = typeof triesLeft === "number" ? triesLeft : 1;
+        if (e && e.message === "RATE" && left > 0 && e.retry > 0 && e.retry <= 90) {
+          if (onWait) { try { onWait(e.retry); } catch (x) {} }
+          return new Promise(function (res) { setTimeout(res, (e.retry + 1) * 1000); })
+            .then(function () { return pollinationsFetch(url, timeoutMs, null, left - 1); });
+        }
+        throw e;
+      });
+  }
+
+  /* Fetch first so a refusal reads as a refusal rather than as a picture; if
+     the fetch itself is refused, fall back to loading the picture directly. */
+  function loadPollinations(url, timeoutMs, onWait) {
+    return pollinationsFetch(url, timeoutMs, onWait, 1)
       .then(function (blob) {
         var objUrl = URL.createObjectURL(blob);
         return loadImage(objUrl, 30000).then(function (im) {
@@ -3728,10 +3757,6 @@ window.dispatchEvent(new Event("oafb-ready"));
         });
       })
       .catch(function (e) {
-        clearTimeout(timer);
-        /* A placeholder is a placeholder: it is never painted, whatever the
-           status was. Only a genuine fetch refusal falls back to loading the
-           picture directly. */
         if (e && (e.message === "RATE" || e.message === "BUSY")) throw e;
         return loadImage(url, timeoutMs || 90000);
       });
@@ -3744,17 +3769,9 @@ window.dispatchEvent(new Event("oafb-ready"));
     imgBusy = true;
     $("#imgBtn").disabled = true;
     showImgStatus("wait", t("img_generating"));
-    var ac = new AbortController();
-    var timer = setTimeout(function () { try { ac.abort(); } catch (e) {} }, IMG_TIMEOUT_MS);
-    fetch(buildImageUrl(prompt), { mode: "cors", cache: "no-store", signal: ac.signal })
-      .then(function (res) {
-        if (!res.ok) {
-          var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
-          if (res.status === 402 || res.status === 429) throw new Error("RATE:" + (wait > 0 ? wait : 45));
-          throw new Error("HTTP " + res.status);
-        }
-        return res.blob();
-      })
+    pollinationsFetch(buildImageUrl(prompt), IMG_TIMEOUT_MS, function (sec) {
+      showImgStatus("wait", t("img_waiting").replace("%s", sec));
+    }, 1)
       .then(function (blob) {
         if (!blob || !blob.size) throw new Error("EMPTY_IMAGE");
         if (imgBlobUrl) { try { URL.revokeObjectURL(imgBlobUrl); } catch (e) {} }
@@ -3774,7 +3791,6 @@ window.dispatchEvent(new Event("oafb-ready"));
         else showImgStatus("bad", t("img_fail"));
       })
       .then(function () {
-        clearTimeout(timer);
         imgBusy = false;
         $("#imgBtn").disabled = false;
       });
@@ -4038,7 +4054,9 @@ window.dispatchEvent(new Event("oafb-ready"));
           if (i >= models.length) { fail(null); return; }
           var url = buildImageUrl(english, models[i++]);
           lastUrl = url;
-          loadPollinations(url, 90000).then(function (im) { paint(url, im); }).catch(function (e) {
+          loadPollinations(url, 90000, function (sec) {
+            b.textContent = t("img_waiting").replace("%s", sec);
+          }).then(function (im) { paint(url, im); }).catch(function (e) {
             /* The rate window is 45 seconds wide: another try now cannot work,
                so say so instead of looping. */
             if (e && e.message === "RATE") { fail(e); return; }
@@ -4085,7 +4103,8 @@ window.dispatchEvent(new Event("oafb-ready"));
           /* Stored in the chat, so it is kept small: a full-size base64 would
              eat the browser's storage in a few pictures. */
           shrinkImage(dataUrl, 768, function (small) { paint(small, null); });
-        }).catch(function () {
+        }).catch(function (cfErr) {
+          if (cfErr && cfErr.message === "CF_DAILY") cfDeadUntil = Date.now() + 6 * 3600 * 1000;
           /* Cloudflare's free allowance, or any other upstream failure: the same
              prompt goes straight to pollinations so an image still arrives.
              Nothing is said about the switch; only pollinations failing is
