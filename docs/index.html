@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#080c15" />
+<!-- The page is one file with its own inline styles and script, so those stay
+     allowed; everything else is narrowed to what the app actually uses: Google's
+     Firebase modules, https for the provider the user picked, blob: for the app
+     previews, and nothing framed, embedded or posted anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https:; frame-src blob: data:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'" />
 <meta name="description" content="Omar AI - مساعد ذكي يعمل في متصفح أي موبايل. Omar AI - smart assistant in any phone browser." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1499,6 +1504,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       dev_bad_name: "الاسم لازم يكون: Omar",
       dev_ready: "شات المطور مفتوح ✓",
       dev_off: "تم تسجيل الخروج — شات المطور اتقفل.",
+      dev_idle_lock: "قفلت وضع المطور بعد ٣٠ دقيقة من غير استخدام.",
       dev_need_https: "تسجيل الدخول محتاج التطبيق يفتح من https.",
       dev_note: "بصراحة: ده مفتاح مطوّر محلي على الجهاز ده بس، مش حماية حقيقية. التطبيق صفحة عامة، وأي حد فاهم تقنيًا يقدر يتخطاه. الحماية الحقيقية محتاجة سيرفر وحسابات.",
       dev_banner: "وضع المطور",
@@ -1736,6 +1742,18 @@ window.dispatchEvent(new Event("oafb-ready"));
       yes: "نعم",
       no: "لا",
       speak_failed: "الصوت ما اشتغلش على الجهاز ده. اتأكد إن صوت الوسائط مش على صامت وإن المتصفح مسموح له بالصوت.",
+      tts_natural: "الصوت الطبيعي",
+      tts_on: "شغال",
+      tts_off: "متوقف",
+      tts_voice_sub: "صوت بشري",
+      tts_sample: "أهلًا بيك، أنا عمر إيه آي. الصوت ده طبيعي مش روبوت.",
+      tts_engine: "الصوت الطبيعي شغال: %e — %v",
+      tts_needs: "محتاج مفتاح",
+      tts_noengine: "الصوت الطبيعي بيشتغل بمفتاح Groq أو Gemini. حوّل المزوّد من الإعدادات، وبعدها الصوت ده هيشتغل.",
+      tts_badkey: "مفتاح المزوّد مش مقبول، فالصوت الطبيعي مش شغال.",
+      tts_busy: "خدمة الصوت مشغولة دلوقتي، هقرا بصوت الجهاز.",
+      tts_terms: "موديل الصوت ده محتاج موافقة على شروطه من حساب Groq مرة واحدة، وبعدها هيشتغل.",
+      tts_fail: "الصوت الطبيعي ما اشتغلش، هقرا بصوت الجهاز.",
       set_back: "رجوع",
       you: "أنت", ai: "OMAR AI", stop: "إيقاف"
     },
@@ -1802,6 +1820,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       dev_bad_name: "The name must be: Omar",
       dev_ready: "Developer chat is open ✓",
       dev_off: "Logged out — developer chat is locked.",
+      dev_idle_lock: "Developer mode locked itself after 30 minutes of no use.",
       dev_need_https: "The login needs the app opened over https.",
       dev_note: "Plainly: this is a local developer switch on this device, not real security. The app is a public page, so anyone technical can get past it. Real protection needs a server and accounts.",
       dev_banner: "Developer mode",
@@ -2040,6 +2059,18 @@ window.dispatchEvent(new Event("oafb-ready"));
       yes: "yes",
       no: "no",
       speak_failed: "The audio did not start on this device. Check that media volume is not muted and that the browser is allowed to play sound.",
+      tts_natural: "Natural voice",
+      tts_on: "on",
+      tts_off: "off",
+      tts_voice_sub: "human-sounding",
+      tts_sample: "Hi, I am Omar AI. This voice is natural, not a robot.",
+      tts_engine: "Natural voice on: %e — %v",
+      tts_needs: "needs a key",
+      tts_noengine: "The natural voice runs on a Groq or Gemini key. Switch the provider in settings and it starts working.",
+      tts_badkey: "The provider rejected the key, so the natural voice is off.",
+      tts_busy: "The speech service is busy right now, reading with the device voice.",
+      tts_terms: "This voice model needs its terms accepted once in the Groq console, then it works.",
+      tts_fail: "The natural voice did not play, reading with the device voice.",
       you: "You", ai: "OMAR AI", stop: "Stop"
     }
   };
@@ -2077,10 +2108,22 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   /* ---------------- storage ---------------- */
   var LS_SET = "omarai.settings.v1", LS_CHAT = "omarai.chat.v1", LS_LANG = "omarai.lang";
+  /* Each preset starts on the provider's current model: Groq's gpt-oss-120b,
+     OpenAI's GPT-6.1 Terra (fast and natural to read) and Google's Gemini 3.8
+     Flash. Providers retire models without notice, so a preset is only the
+     first choice: a model the provider no longer serves is swapped for one it
+     does serve, automatically, instead of turning the chat into an error. */
   var PRESETS = {
     groq: { baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b" },
-    openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-    gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.0-flash" }
+    openai: { baseUrl: "https://api.openai.com/v1", model: "gpt-6.1-terra" },
+    gemini: { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash" }
+  };
+  /* Old defaults, by the provider that used to serve them. A saved model in
+     here is upgraded to that provider's current one on load. */
+  var RETIRED_MODELS = {
+    "llama-3.3-70b-versatile": "groq",
+    "gpt-4o-mini": "openai", "gpt-4o": "openai", "gpt-4.1-mini": "openai",
+    "gemini-2.0-flash": "gemini", "gemini-2.5-flash": "gemini", "gemini-1.5-flash": "gemini"
   };
   var settings = { provider: "groq", baseUrl: PRESETS.groq.baseUrl, apiKey: "", model: PRESETS.groq.model };
 
@@ -2098,8 +2141,8 @@ window.dispatchEvent(new Event("oafb-ready"));
       settings.apiKey = s.apiKey || "";
       settings.model = s.model || PRESETS.groq.model;
     }
-    if (settings.provider === "groq" && settings.model === "llama-3.3-70b-versatile") {
-      settings.model = PRESETS.groq.model;
+    if (RETIRED_MODELS[settings.model] === settings.provider) {
+      settings.model = PRESETS[settings.provider].model;
       saveSettings();
     }
     lang = localStorage.getItem(LS_LANG) === "en" ? "en" : "ar";
@@ -2177,6 +2220,51 @@ window.dispatchEvent(new Event("oafb-ready"));
       detail = String(body || "").slice(0, 300);
     }
     return "HTTP " + status + (detail ? " — " + detail : "");
+  }
+
+  /* Which models the provider still serves, asked of the provider itself. The
+     chat endpoints all answer /models with the same key, so a stale model name
+     is repaired on the spot: the largest model in the list wins, anything that
+     cannot hold a conversation (images, speech, embeddings, moderation) is
+     never picked, and a tiny model is a last resort. */
+  var autoModelBusy = false;
+  function autoModel() {
+    if (autoModelBusy) return Promise.resolve(false);
+    autoModelBusy = true;
+    var base = String(settings.baseUrl || "").replace(/\/+$/, "");
+    var url = /\/v1$|\/v1beta\/openai$|\/openai\/v1$|\/v1beta$/.test(base) ? base + "/models" : base + "/v1/models";
+    var done = function (v) { autoModelBusy = false; return v; };
+    return fetch(url, { headers: { Authorization: "Bearer " + String(settings.apiKey || "").trim() } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (j) {
+        var list = (j && (j.data || j.models)) || [];
+        var ids = list.map(function (m) {
+          return String((m && (m.id || m.name)) || "").replace(/^models\//, "");
+        }).filter(Boolean);
+        var usable = ids.filter(function (id) {
+          return !/(embed|whisper|tts|audio|image|dall|moderation|guard|rerank|transcribe|ocr|realtime)/i.test(id);
+        });
+        if (!usable.length) return done(false);
+        /* Picking the first name in the list would land on whichever small
+           model happens to sort first. Size and family in the name are the only
+           signal there is, so a big model scores above a fast one and a tiny one
+           scores last. */
+        var score = function (id) {
+          var n = String(id).toLowerCase(), v = 0;
+          var big = /(\d{2,3})b\b/.exec(n);
+          if (big) v += Math.min(parseInt(big[1], 10), 500);
+          if (/(pro|max|opus|sonnet|large)/.test(n)) v += 60;
+          if (/(flash|turbo|instant|fast)/.test(n)) v += 20;
+          if (/(mini|lite|small|tiny|nano|1b\b|3b\b|4b\b|7b\b|8b\b)/.test(n)) v -= 80;
+          return v;
+        };
+        usable.sort(function (a, b) { return score(b) - score(a); });
+        if (usable[0] === settings.model) return done(false);
+        settings.model = usable[0];
+        saveSettings();
+        return done(true);
+      })
+      .catch(function () { return done(false); });
   }
 
   /* Who built the app. Every provider gets these facts, so a question about the
@@ -2267,7 +2355,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     return /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u);
   }
 
-  function requestChat(messages, opts, maxTokens, useCompletionTokens) {
+  function requestChat(messages, opts, maxTokens, useCompletionTokens, modelRetry) {
     var url = endpoint(settings.baseUrl);
     if (!keySafeUrl(url)) {
       return Promise.reject(new Error("UNSAFE_URL"));
@@ -2285,6 +2373,15 @@ window.dispatchEvent(new Event("oafb-ready"));
           /* Some reasoning models reject max_tokens and only take max_completion_tokens. */
           if (!useCompletionTokens && res.status === 400 && /max_completion_tokens/i.test(txt)) {
             return requestChat(messages, opts, maxTokens, true);
+          }
+          /* The model this device saved may have been retired since. Ask the
+             provider which models it still serves, move to one, and retry once:
+             a model name is not something the user should have to fix. */
+          if (!modelRetry && (res.status === 404 || res.status === 400) && /model|not found|does not exist|decommission|unsupported/i.test(txt)) {
+            return autoModel().then(function (moved) {
+              if (!moved) throw new Error(apiErrorText(res.status, txt));
+              return requestChat(messages, opts, maxTokens, useCompletionTokens, true);
+            }, function () { throw new Error(apiErrorText(res.status, txt)); });
           }
           throw new Error(apiErrorText(res.status, txt));
         });
@@ -2931,10 +3028,21 @@ window.dispatchEvent(new Event("oafb-ready"));
     return APP_PREVIEW_SHIM + html;
   }
 
+  var appCompileOk = null;
+  function appCanCompile() {
+    if (appCompileOk !== null) return appCompileOk;
+    try { new Function("return 1"); appCompileOk = true; }
+    catch (e) { appCompileOk = false; }
+    return appCompileOk;
+  }
+
   /* A file whose own script cannot even parse would sit there as a dead
      preview. Compiling the inline classic scripts (never running them) catches
      that, and the card says so instead of showing a blank app without a word. */
   function appSyntaxError(html) {
+    /* Compiling needs eval. Under a CSP that forbids it the check is skipped
+       rather than reporting every app as broken. */
+    if (appCanCompile() === false) return "";
     try {
       var re = /<script([^>]*)>([\s\S]*?)<\/script>/gi, m;
       while ((m = re.exec(String(html || ""))) !== null) {
@@ -4016,6 +4124,67 @@ window.dispatchEvent(new Event("oafb-ready"));
       return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
     });
   }
+
+  /* A password is verified, not looked up. The old build kept one unsalted
+     SHA-256 digest, and an unsalted digest of a short password is a rainbow
+     table away from the password itself. This derives with PBKDF2-SHA256 over a
+     random 16-byte salt and 210,000 rounds, and upgrades a legacy digest the
+     moment the right password is typed, so an existing password keeps working
+     and stops being cheap to crack on the way through.
+     Stored form: pbkdf2$<rounds>$<salt hex>$<hash hex>. */
+  var PBKDF2_ROUNDS = 210000;
+  function hexToBytes(hex) {
+    var out = new Uint8Array(Math.floor(String(hex || "").length / 2));
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16) || 0;
+    return out;
+  }
+  function bytesToHex(bytes) {
+    return Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+  function pbkdf2Hex(pass, saltHex, rounds) {
+    var subtle = window.crypto && window.crypto.subtle;
+    if (!subtle) return Promise.reject(new Error("NO_SUBTLE"));
+    return subtle.importKey("raw", new TextEncoder().encode(String(pass)), "PBKDF2", false, ["deriveBits"])
+      .then(function (k) {
+        return subtle.deriveBits({ name: "PBKDF2", salt: hexToBytes(saltHex), iterations: rounds, hash: "SHA-256" }, k, 256);
+      })
+      .then(function (buf) { return bytesToHex(new Uint8Array(buf)); });
+  }
+  function pbkdf2Make(pass) {
+    var salt = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(salt);
+    var hex = bytesToHex(salt);
+    return pbkdf2Hex(pass, hex, PBKDF2_ROUNDS).then(function (h) {
+      return "pbkdf2$" + PBKDF2_ROUNDS + "$" + hex + "$" + h;
+    });
+  }
+  /* Compared without an early exit, so the time taken says nothing about how
+     much of the guess was right. */
+  function sameHex(a, b) {
+    a = String(a || ""); b = String(b || "");
+    if (!a || a.length !== b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+  /* { ok, upgrade }: a legacy digest that matched comes back with the PBKDF2
+     record that should replace it. */
+  function passCheck(pass, stored) {
+    stored = String(stored || "");
+    if (!stored) return Promise.resolve({ ok: false });
+    if (/^pbkdf2\$/.test(stored)) {
+      var parts = stored.split("$");
+      var rounds = parseInt(parts[1], 10) || PBKDF2_ROUNDS;
+      return pbkdf2Hex(pass, parts[2] || "", rounds)
+        .then(function (h) { return { ok: sameHex(h, parts[3]) }; })
+        .catch(function () { return { ok: false }; });
+    }
+    return devHash(pass).then(function (h) {
+      if (!sameHex(h, stored)) return { ok: false };
+      return pbkdf2Make(pass).then(function (fresh) { return { ok: true, upgrade: fresh }; })
+        .catch(function () { return { ok: true }; });
+    }).catch(function () { return { ok: false }; });
+  }
   function devNameOk(name) {
     return String(name || "").trim().toLowerCase() === devName().toLowerCase();
   }
@@ -4035,8 +4204,9 @@ window.dispatchEvent(new Event("oafb-ready"));
     if (!devNameOk(name)) { setDevStatus("bad", t("dev_bad_name")); return; }
     if (!pass) { setDevStatus("bad", t("dev_wrong")); return; }
     $("#devLoginBtn").disabled = true;
-    devHash(pass).then(function (hex) {
-      if (hex !== devHashCurrent()) { setDevStatus("bad", t("dev_wrong")); return; }
+    passCheck(pass, devHashCurrent()).then(function (r) {
+      if (!r.ok) { setDevStatus("bad", t("dev_wrong")); return; }
+      if (r.upgrade) { try { localStorage.setItem(LS_DEV_HASH, r.upgrade); } catch (e) {} }
       $("#devPass").value = "";
       unlockDev(t("dev_ready"));
     }).catch(function () {
@@ -4050,8 +4220,23 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#devStatus").className = "status";
   }
   function closeDevSheet() { $("#devSheet").classList.add("hidden"); }
+  /* The unlock is a session, not a state: half an hour of nobody touching the
+     page ends it, so a phone left open on the table is not an open developer
+     area. */
+  var devIdleTimer = null;
+  function devIdleReset() {
+    if (!devUnlocked) return;
+    if (devIdleTimer) clearTimeout(devIdleTimer);
+    devIdleTimer = setTimeout(function () {
+      if (!devUnlocked) return;
+      lockDev();
+      setDevStatus("wait", t("dev_idle_lock"));
+    }, 30 * 60 * 1000);
+  }
+
   function unlockDev(msg) {
     devUnlocked = true;
+    devIdleReset();
     closeDevSheet();
     refreshDevUi();
     setDevStatus("ok", msg || t("dev_ready"));
@@ -4299,11 +4484,13 @@ window.dispatchEvent(new Event("oafb-ready"));
   }
   function provCheck(input) {
     var stored = provStoredHash() || PROV_DEFAULT_HASH;
-    return devHash(String(input || "")).then(function (h) { return h === stored; })
-      .catch(function () { return false; });
+    return passCheck(String(input || ""), stored).then(function (r) {
+      if (r.ok && r.upgrade) { try { localStorage.setItem(LS_PROV_HASH, r.upgrade); } catch (e) {} }
+      return !!r.ok;
+    }).catch(function () { return false; });
   }
   function provSet(input) {
-    return devHash(String(input || "")).then(function (h) {
+    return pbkdf2Make(String(input || "")).then(function (h) {
       localStorage.setItem(LS_PROV_HASH, h);
       try { localStorage.removeItem(LS_PROV_PASS); } catch (e) {}
       return true;
@@ -4742,14 +4929,14 @@ window.dispatchEvent(new Event("oafb-ready"));
       var nm = $("#devsetNewName").value.trim();
       var p1 = $("#devsetNewPass").value;
       var p2 = $("#devsetNewPass2").value;
-      devHash(cur).then(function (hex) {
-        if (hex !== devHashCurrent()) { devSay("devsetStatus", "bad", t("devset_wrong")); return; }
+      passCheck(cur, devHashCurrent()).then(function (r) {
+        if (!r.ok) { devSay("devsetStatus", "bad", t("devset_wrong")); return; }
         if (nm.length < 2) { devSay("devsetStatus", "bad", t("devset_badname")); return; }
         if (p1 && p1.length < 6) { devSay("devsetStatus", "bad", t("devset_badpass")); return; }
         if (p1 !== p2) { devSay("devsetStatus", "bad", t("devset_mismatch")); return; }
         try { localStorage.setItem(LS_DEV_NAME, nm); } catch (e) {}
         if (!p1) { devSay("devsetStatus", "ok", t("devset_saved")); return; }
-        devHash(p1).then(function (h2) {
+        pbkdf2Make(p1).then(function (h2) {
           try { localStorage.setItem(LS_DEV_HASH, h2); } catch (e) {}
           $("#devsetNewPass").value = "";
           $("#devsetNewPass2").value = "";
@@ -4798,8 +4985,9 @@ window.dispatchEvent(new Event("oafb-ready"));
       function gateTry() {
         var pass = $("#devsetGatePass").value;
         if (!pass) { devSay("devsetGateStatus", "bad", t("dev_wrong")); return; }
-        devHash(pass).then(function (hex) {
-          if (hex !== devHashCurrent()) { devSay("devsetGateStatus", "bad", t("dev_wrong")); return; }
+        passCheck(pass, devHashCurrent()).then(function (r) {
+          if (!r.ok) { devSay("devsetGateStatus", "bad", t("dev_wrong")); return; }
+          if (r.upgrade) { try { localStorage.setItem(LS_DEV_HASH, r.upgrade); } catch (e) {} }
           devUnlocked = true;
           refreshDevUi();
           renderDevSettings();
@@ -5084,6 +5272,267 @@ window.dispatchEvent(new Event("oafb-ready"));
     return out.filter(function (x) { return x.length > 0; });
   }
 
+  /* ---------------- a natural voice ----------------
+     The device engine is the robot he hears: a formant voice that stumbles
+     over a long Arabic sentence. The app already holds a provider key for the
+     chat, and the same key answers the speech endpoint with a neural voice, so
+     the reply is spoken by that model instead: Groq's Canopy Labs Orpheus
+     Arabic (six voices, natural Saudi pronunciation) or Gemini's speech model,
+     whichever provider the key belongs to. The reply is spoken one sentence at
+     a time because the model takes at most 200 characters per request, each
+     sentence fetched while the one before it plays. No key, a refused key or a
+     provider without speech falls back to the device engine, so reading aloud
+     never stops working. */
+  var LS_TTS = "omarai.tts.v1";
+  var ttsPref = { natural: true, voice: "fahad" };
+  try {
+    var ttsSaved = readJSON(LS_TTS, null);
+    if (ttsSaved && typeof ttsSaved === "object") {
+      if (ttsSaved.natural === false) ttsPref.natural = false;
+      if (typeof ttsSaved.voice === "string" && ttsSaved.voice) ttsPref.voice = ttsSaved.voice;
+    }
+  } catch (e) {}
+  function saveTtsPref() { try { writeJSON(LS_TTS, ttsPref); } catch (e) {} }
+
+  /* The speech model's Arabic voices: three men, three women. */
+  var TTS_VOICES = [
+    { id: "fahad", name: "Fahad", ar: "فهد" },
+    { id: "sultan", name: "Sultan", ar: "سلطان" },
+    { id: "abdullah", name: "Abdullah", ar: "عبدالله" },
+    { id: "lulwa", name: "Lulwa", ar: "لولوة" },
+    { id: "noura", name: "Noura", ar: "نورة" },
+    { id: "aisha", name: "Aisha", ar: "عائشة" }
+  ];
+  function ttsVoiceLabel(v) { return lang === "en" ? v.name : v.ar; }
+
+  /* Which provider's speech the key can reach. Only these two answer a browser
+     with CORS headers, which is what a static page needs. */
+  function ttsEngine() {
+    if (!ttsPref.natural) return "";
+    if (!String(settings.apiKey || "").trim()) return "";
+    var base = String(settings.baseUrl || "").toLowerCase();
+    if (base.indexOf("groq.com") >= 0) return "groq";
+    if (base.indexOf("generativelanguage.googleapis.com") >= 0) return "gemini";
+    return "";
+  }
+  function naturalReady() { return !!ttsEngine(); }
+  function ttsEngineLabel() {
+    var e = ttsEngine();
+    return e === "groq" ? "Groq · Orpheus" : (e === "gemini" ? "Gemini TTS" : "");
+  }
+  function ttsVoiceName() {
+    var v = TTS_VOICES.filter(function (x) { return x.id === ttsPref.voice; })[0];
+    return v ? ttsVoiceLabel(v) : "Fahad";
+  }
+  function ttsErr(kind, detail) { var e = new Error(kind); e.detail = String(detail || "").slice(0, 200); return e; }
+
+  function ttsGroq(text, model, voice) {
+    var base = String(settings.baseUrl || "").replace(/\/+$/, "");
+    return fetch(base + "/audio/speech", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + String(settings.apiKey || "").trim()
+      },
+      body: JSON.stringify({ model: model, input: text, voice: voice, response_format: "wav" })
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (txt) { throw ttsErr("TTS_" + res.status, txt); });
+      }
+      return res.blob();
+    });
+  }
+
+  /* The speech models answer with raw 16-bit PCM, which no browser will play
+     until it has a container: 44 bytes of WAV header in front of it. */
+  function wavFromPcm(bytes, rate) {
+    var n = bytes.length;
+    var buf = new ArrayBuffer(44 + n);
+    var v = new DataView(buf);
+    var tag = function (off, str) { for (var i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+    tag(0, "RIFF"); v.setUint32(4, 36 + n, true); tag(8, "WAVE"); tag(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); tag(36, "data"); v.setUint32(40, n, true);
+    new Uint8Array(buf, 44).set(bytes);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  function b64Bytes(b64) {
+    var bin = atob(String(b64 || ""));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function ttsGemini(text) {
+    var base = String(settings.baseUrl || "").replace(/\/+$/, "").replace(/\/openai$/, "");
+    var url = base + "/models/gemini-2.5-flash-preview-tts:generateContent?key=" +
+      encodeURIComponent(String(settings.apiKey || "").trim());
+    var male = /^(fahad|sultan|abdullah)$/.test(ttsPref.voice);
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: male ? "Charon" : "Kore" } } }
+        }
+      })
+    }).then(function (res) {
+      return res.json().then(function (j) {
+        var parts = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+        var data = "", mime = "";
+        for (var i = 0; i < parts.length; i++) {
+          var inl = parts[i] && parts[i].inlineData;
+          if (inl && inl.data) { data = inl.data; mime = String(inl.mimeType || ""); break; }
+        }
+        if (!data) throw ttsErr("TTS_GEMINI", (j && j.error && j.error.message) || "no audio");
+        var rate = 24000;
+        var m = /rate=(\d+)/.exec(mime);
+        if (m) rate = parseInt(m[1], 10) || 24000;
+        return wavFromPcm(b64Bytes(data), rate);
+      });
+    });
+  }
+
+  /* One sentence of speech, in the voice that belongs to it: Arabic text to the
+     Arabic model and voice, anything else to the English one. */
+  function ttsSpeech(text) {
+    var engine = ttsEngine();
+    if (engine === "gemini") return ttsGemini(text);
+    if (engine !== "groq") return Promise.reject(ttsErr("NO_TTS"));
+    var ar = hasArabic(text);
+    var model = ar ? "canopylabs/orpheus-arabic-saudi" : "canopylabs/orpheus-v1-english";
+    var voice = ar ? (ttsPref.voice || "fahad") : "hannah";
+    return ttsGroq(text, model, voice).catch(function (err) {
+      var m = String((err && err.message) || "");
+      /* Busy is temporary: one short wait and the same sentence again. */
+      if (m === "TTS_429") {
+        return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () {
+          return ttsGroq(text, model, voice);
+        });
+      }
+      /* The Orpheus model is preview: an account that has not accepted its
+         terms, or a name that moved, still gets the older Arabic voice. */
+      if (ar && /^TTS_(400|403|404|422)$/.test(m)) return ttsGroq(text, "playai-tts-arabic", "Amira-PlayAI");
+      throw err;
+    });
+  }
+
+  function ttsReason(err) {
+    var m = String((err && err.message) || "");
+    var d = String((err && err.detail) || "");
+    if (/TTS_401|TTS_403/.test(m)) return t("tts_badkey") + (d ? " (" + d.slice(0, 120) + ")" : "");
+    if (/TTS_429/.test(m)) return t("tts_busy");
+    if (/terms|accept/i.test(d)) return t("tts_terms");
+    return t("tts_fail") + (d ? " (" + d.slice(0, 120) + ")" : "");
+  }
+
+  var ttsState = null;
+  var ttsEl = null;
+  function ttsAudio() {
+    if (!ttsEl) {
+      ttsEl = document.createElement("audio");
+      ttsEl.preload = "auto";
+      ttsEl.setAttribute("playsinline", "");
+      ttsEl.style.display = "none";
+      document.body.appendChild(ttsEl);
+    }
+    return ttsEl;
+  }
+  function ttsFree(st) {
+    Object.keys(st.cache).forEach(function (k) {
+      var c = st.cache[k];
+      if (c && c.url) { try { URL.revokeObjectURL(c.url); } catch (e) {} }
+    });
+    st.cache = {};
+  }
+  function finishNatural(st) {
+    if (st) { st.dead = true; ttsFree(st); }
+    if (ttsState === st) ttsState = null;
+    markSpeakButtons(false);
+  }
+  function stopNatural() {
+    var st = ttsState;
+    if (!st) return;
+    st.dead = true;
+    try { ttsAudio().pause(); } catch (e) {}
+    try { ttsAudio().removeAttribute("src"); } catch (e) {}
+    ttsFree(st);
+    ttsState = null;
+  }
+
+  function speakNatural(text, btn) {
+    var chunks = speakChunks(text);
+    if (!chunks.length) return;
+    var st = {
+      chunks: chunks, i: 0, cache: {}, playing: -1, waiting: false,
+      btn: btn || null, dead: false, failed: 0, text: text
+    };
+    ttsState = st;
+    st.waiting = true;
+    markSpeakButtons(true);
+    loadChunk(st, 0);
+    loadChunk(st, 1);
+  }
+
+  function loadChunk(st, k) {
+    if (st.dead || k >= st.chunks.length || st.cache[k]) return;
+    st.cache[k] = { loading: true };
+    ttsSpeech(st.chunks[k]).then(function (blob) {
+      if (st.dead) return;
+      st.cache[k] = { url: URL.createObjectURL(blob) };
+      if (k === st.i && st.waiting) playChunk(st, k);
+    }).catch(function (err) {
+      st.cache[k] = { error: err };
+      if (k === st.i && st.waiting) onChunkError(st, err);
+    });
+  }
+
+  function playChunk(st, k) {
+    if (st.dead) return;
+    if (k >= st.chunks.length) { finishNatural(st); return; }
+    st.i = k;
+    var c = st.cache[k];
+    if (!c || c.loading) { st.waiting = true; loadChunk(st, k); return; }
+    st.waiting = false;
+    if (c.error) { onChunkError(st, c.error); return; }
+    loadChunk(st, k + 1);
+    var el = ttsAudio();
+    st.playing = k;
+    el.onended = function () { if (!st.dead && st.playing === k) playChunk(st, k + 1); };
+    el.onerror = function () {
+      if (st.dead || st.playing !== k) return;
+      st.failed++;
+      playChunk(st, k + 1);
+    };
+    try {
+      el.src = c.url;
+      var p = el.play();
+      if (p && p.catch) p.catch(function () { if (!st.dead && st.playing === k) { st.failed++; playChunk(st, k + 1); } });
+    } catch (e) {
+      st.failed++;
+      playChunk(st, k + 1);
+    }
+  }
+
+  /* The first sentence is also the test. If the model refuses it, the whole
+     reply is read by the device engine instead and the reason is said once,
+     instead of leaving him with silence and no explanation. */
+  function onChunkError(st, err) {
+    if (st.i === 0) {
+      var why = ttsReason(err);
+      var text = st.text, btn = st.btn;
+      finishNatural(st);
+      updateVoiceDiag(why);
+      if (speechReady()) speakDevice(text, btn);
+      else alert(why);
+      return;
+    }
+    st.failed++;
+    playChunk(st, st.i + 1);
+  }
+
   /* Arabic text needs an Arabic voice and Latin text an English one; handing
      Arabic to an English voice is the other half of the "one word" failure. */
   function pickVoice(piece) {
@@ -5108,6 +5557,14 @@ window.dispatchEvent(new Event("oafb-ready"));
   function updateVoiceDiag(msg) {
     var el = $("#voiceDiag");
     if (!el) return;
+    /* With a natural voice available there is nothing to diagnose: say which
+       engine and which voice will speak, and keep any message under it. */
+    if (naturalReady()) {
+      var line0 = t("tts_engine").replace("%e", ttsEngineLabel()).replace("%v", ttsVoiceName());
+      el.textContent = msg ? line0 + "\n" + msg : line0;
+      el.style.whiteSpace = "pre-wrap";
+      return;
+    }
     var n = voiceCount(), a = arabicCount();
     var line = t("voice_diag").replace("%n", String(n)).replace("%a", a ? t("yes") : t("no"));
     var pick = pickVoice("\u0639\u0631\u0628\u064a");
@@ -5119,7 +5576,7 @@ window.dispatchEvent(new Event("oafb-ready"));
   }
 
   function markSpeakButtons(on) {
-    var active = on && speakState ? speakState.btn : null;
+    var active = on ? ((ttsState && ttsState.btn) || (speakState && speakState.btn) || null) : null;
     $$(".mini[data-speak]").forEach(function (b) {
       var hot = !!active && b === active;
       b.classList.toggle("on", hot);
@@ -5142,6 +5599,7 @@ window.dispatchEvent(new Event("oafb-ready"));
 
   function stopSpeaking() {
     finishSpeaking();
+    stopNatural();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   }
 
@@ -5202,7 +5660,7 @@ window.dispatchEvent(new Event("oafb-ready"));
      request and then produce nothing. So the voice is checked before anything
      starts, the stop control appears only once audio actually begins, and a
      refusal is reported instead of leaving the UI in a fake playing state. */
-  function speakText(text, btn) {
+  function speakDevice(text, btn) {
     if (!speechReady()) { alert(t("speak_unsupported")); return; }
     if (speakState && !speakState.done) { stopSpeaking(); return; }
     var chunks = speakChunks(text);
@@ -5245,11 +5703,95 @@ window.dispatchEvent(new Event("oafb-ready"));
     }
     begin();
   }
+  /* Reading a reply aloud: the natural voice when the key can reach one, the
+     device engine when it cannot. */
+  function speakText(text, btn) {
+    if (naturalReady()) {
+      if (ttsState && !ttsState.dead) { stopSpeaking(); return; }
+      if (speakState && !speakState.done) stopSpeaking();
+      speakNatural(text, btn);
+      return;
+    }
+    speakDevice(text, btn);
+  }
+
   function renderVoiceSheet() {
     var box = $("#voiceList");
     if (!box) return;
     updateVoiceDiag("");
     box.innerHTML = "";
+    /* The natural voices come first: they are the ones that sound like a
+       person, and the device list below stays for when they cannot play. */
+    if (naturalReady()) {
+      var head = document.createElement("div");
+      head.className = "hist-row on";
+      var hb = document.createElement("button");
+      hb.type = "button";
+      hb.className = "hist-open";
+      var ht = document.createElement("b");
+      ht.textContent = t("tts_natural") + " · " + ttsEngineLabel();
+      var hs = document.createElement("span");
+      hs.textContent = t("tts_on");
+      hb.appendChild(ht);
+      hb.appendChild(hs);
+      hb.addEventListener("click", function () {
+        ttsPref.natural = false;
+        saveTtsPref();
+        renderVoiceSheet();
+      });
+      head.appendChild(hb);
+      box.appendChild(head);
+      TTS_VOICES.forEach(function (v) {
+        var row = document.createElement("div");
+        row.className = "hist-row" + (ttsPref.voice === v.id ? " on" : "");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "hist-open";
+        var tt = document.createElement("b");
+        tt.textContent = ttsVoiceLabel(v);
+        var sp = document.createElement("span");
+        sp.textContent = t("tts_voice_sub");
+        b.appendChild(tt);
+        b.appendChild(sp);
+        b.addEventListener("click", function () {
+          ttsPref.voice = v.id;
+          ttsPref.natural = true;
+          saveTtsPref();
+          renderVoiceSheet();
+          speakText(t("tts_sample"));
+        });
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+    } else {
+      /* No key for a speech model, or the natural voice was switched off:
+         offer it back, and say what it needs. */
+      var back = document.createElement("div");
+      back.className = "hist-row";
+      var bb = document.createElement("button");
+      bb.type = "button";
+      bb.className = "hist-open";
+      var bt = document.createElement("b");
+      bt.textContent = t("tts_natural");
+      var bs = document.createElement("span");
+      bs.textContent = ttsEngine() ? t("tts_off") : t("tts_needs");
+      bb.appendChild(bt);
+      bb.appendChild(bs);
+      bb.addEventListener("click", function () {
+        if (!ttsEngine()) {
+          $("#voiceSheet").classList.add("hidden");
+          switchTab("settings");
+          showStatus("bad", t("tts_noengine"));
+          return;
+        }
+        ttsPref.natural = true;
+        saveTtsPref();
+        renderVoiceSheet();
+        speakText(t("tts_sample"));
+      });
+      back.appendChild(bb);
+      box.appendChild(back);
+    }
     var presets = [
       { kind: "male", label: t("voice_male") },
       { kind: "female", label: t("voice_female") },
@@ -5429,6 +5971,9 @@ window.dispatchEvent(new Event("oafb-ready"));
     $("#micBtn").addEventListener("click", startVoice);
     $("#setBack").addEventListener("click", closePanel);
     $("#voiceRowBtn").addEventListener("click", function () { renderVoiceSheet(); $("#voiceSheet").classList.remove("hidden"); });
+    /* Any touch on the page keeps the developer session alive; silence ends it. */
+    document.addEventListener("pointerdown", devIdleReset, true);
+    document.addEventListener("keydown", devIdleReset, true);
     $("#voiceClose").addEventListener("click", function () { $("#voiceSheet").classList.add("hidden"); });
     if ($("#imgView")) {
       $("#imgView").addEventListener("click", closeImageView);

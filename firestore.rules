@@ -78,11 +78,19 @@ service cloud.firestore {
 
     /* Requests the normal chat refused or could not do, so the owner can see
        them with the person's email and phone. Anyone signed in may add one for
-       themselves; only the admin reads them. */
+       themselves; only the admin reads them. The shape is fixed and the text is
+       capped, so this cannot be used as free storage or to plant content the
+       admin's panel would render. */
     match /escalations/{eid} {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
-        && !suspended();
+        && !suspended()
+        && request.resource.data.keys().hasOnly(["uid", "email", "phone", "ask", "reply", "createdAt"])
+        && request.resource.data.ask is string
+        && request.resource.data.ask.size() <= 1000
+        && request.resource.data.reply is string
+        && request.resource.data.reply.size() <= 1000
+        && request.resource.data.createdAt == request.time;
       allow get, list, delete: if isAdmin();
     }
 
@@ -92,10 +100,15 @@ service cloud.firestore {
       allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
       allow list: if isAdmin();
 
+      /* One document per account, only the fields the app mirrors, and at most
+         the last 60 messages: the mirror is a copy of the chat, not a place to
+         keep whatever else the client feels like writing. */
       allow create, update: if request.auth != null
         && request.auth.uid == uid
         && !suspended()
-        && request.resource.data.uid == uid;
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(["uid", "email", "name", "phone", "messages", "updatedAt"])
+        && request.resource.data.messages.size() <= 60;
 
       allow delete: if isAdmin();
     }
