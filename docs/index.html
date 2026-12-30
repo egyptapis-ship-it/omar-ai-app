@@ -349,11 +349,12 @@ textarea#input:focus { border: none; box-shadow: none; }
 /* The settings list is transparent so the artwork shows through the rows. A row
    that opens a paragraph needs its own solid panel, or the text lands on the
    picture and cannot be read. */
-#setList .row-body {
+#setList .row-body, #setPanelBody .row-body {
   background: #0a101c; border: 1px solid var(--line); border-radius: 12px;
   padding: 10px 12px; margin-top: 10px; color: #ccd5e8;
 }
-html[data-theme="light"] #setList .row-body {
+html[data-theme="light"] #setList .row-body,
+html[data-theme="light"] #setPanelBody .row-body {
   background: #ffffff; border-color: rgba(12,20,35,.12); color: #26303f;
 }
 .row-body.show { display: block; }
