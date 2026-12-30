@@ -357,6 +357,16 @@ html[data-theme="light"] #setList .row-body,
 html[data-theme="light"] #setPanelBody .row-body {
   background: #ffffff; border-color: rgba(12,20,35,.12); color: #26303f;
 }
+/* A sub-panel heading sits on the same artwork, so it gets the same panel as
+   the paragraph under it. */
+#setPanelTitle, #setPanelBody .prov-h {
+  display: inline-block; background: #0a101c; border: 1px solid var(--line);
+  border-radius: 12px; padding: 8px 12px;
+}
+html[data-theme="light"] #setPanelTitle,
+html[data-theme="light"] #setPanelBody .prov-h {
+  background: #ffffff; border-color: rgba(12,20,35,.12); color: #1b2330;
+}
 .row-body.show { display: block; }
 .hist-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .hist-row { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 13px; padding: 8px 10px; }
