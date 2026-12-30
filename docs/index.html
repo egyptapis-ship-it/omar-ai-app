@@ -3172,7 +3172,10 @@ window.dispatchEvent(new Event("oafb-ready"));
       })
       .catch(function (e) {
         clearTimeout(timer);
-        if (e && e.message === "RATE") throw e;
+        /* A placeholder is a placeholder: it is never painted, whatever the
+           status was. Only a genuine fetch refusal falls back to loading the
+           picture directly. */
+        if (e && (e.message === "RATE" || e.message === "BUSY")) throw e;
         return loadImage(url, timeoutMs || 90000);
       });
   }
