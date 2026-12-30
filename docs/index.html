@@ -6,9 +6,11 @@
 <meta name="theme-color" content="#080c15" />
 <!-- The page is one file with its own inline styles and script, so those stay
      allowed; everything else is narrowed to what the app actually uses: Google's
-     Firebase modules, https for the provider the user picked, blob: for the app
-     previews, and nothing framed, embedded or posted anywhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https:; frame-src blob: data:; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'" />
+     Firebase modules, the Google sign-in the app opens (apis.google.com loads the
+     auth script, and the sign-in iframes live on the project's auth domain and on
+     accounts.google.com), https for the provider the user picked, blob: for the
+     app previews, and nothing else framed, embedded or posted anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https:; frame-src blob: data: https://omar-ai-6285e.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'" />
 <meta name="description" content="Omar AI - مساعد ذكي يعمل في متصفح أي موبايل. Omar AI - smart assistant in any phone browser." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
