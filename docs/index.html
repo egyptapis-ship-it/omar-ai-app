@@ -120,7 +120,12 @@ a { color: var(--a2); }
 .msg.ai .bubble {
   background: var(--card); border: 1px solid var(--line); border-end-start-radius: 6px;
 }
-.msg.ai.err .bubble { background: rgba(251,113,133,.1); border-color: rgba(251,113,133,.35); color: #ffd0d7; }
+/* An error line has to be readable on the artwork, so it gets a solid panel
+   instead of the faint tint the plain bubbles use. */
+.msg.ai.err .bubble {
+  background: #1b1018; border: 1px solid rgba(251,113,133,.45); color: #ffd0d7;
+  padding: 10px 13px; border-radius: 14px; box-shadow: 0 6px 18px rgba(3,6,11,.4);
+}
 .msg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .mini {
   font-size: 12px; padding: 6px 11px; border-radius: 10px; color: var(--mut);
@@ -655,7 +660,10 @@ html[data-theme="light"] .nav { background: rgba(255,255,255,.94); }
 html[data-theme="light"] .credits { background: rgba(255,255,255,.72); }
 html[data-theme="light"] .msg.user .bubble { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; box-shadow: 0 8px 20px rgba(109,40,217,.16); }
 html[data-theme="light"] .msg.ai .bubble { background: #fff; border-color: rgba(15,23,42,.14); box-shadow: 0 6px 16px rgba(15,23,42,.07); }
-html[data-theme="light"] .msg.ai.err .bubble { background: #fff1f2; border-color: rgba(220,38,38,.3); color: #b91c1c; }
+html[data-theme="light"] .msg.ai.err .bubble {
+  background: #fff1f2; border: 1px solid rgba(220,38,38,.3); color: #b91c1c;
+  padding: 10px 13px; border-radius: 14px; box-shadow: 0 6px 16px rgba(15,23,42,.08);
+}
 html[data-theme="light"] .oa-pre { background: #f1f5fb; }
 html[data-theme="light"] .oa-code { background: rgba(14,116,144,.10); color: #0f766e; }
 html[data-theme="light"] .chip { background: #fff; border-color: rgba(15,23,42,.14); }
