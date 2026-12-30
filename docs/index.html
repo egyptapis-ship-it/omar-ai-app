@@ -3437,7 +3437,13 @@ window.dispatchEvent(new Event("oafb-ready"));
           /* Stored in the chat, so it is kept small: a full-size base64 would
              eat the browser's storage in a few pictures. */
           shrinkImage(dataUrl, 768, function (small) { paint(small, null); });
-        }).catch(function (err) { failWith(cfErrorText(err)); });
+        }).catch(function () {
+          /* Cloudflare's free allowance, or any other upstream failure: the same
+             prompt goes straight to pollinations so an image still arrives.
+             Nothing is said about the switch; only pollinations failing is
+             shown. */
+          pollinationsAttempt();
+        });
       } else {
         pollinationsAttempt();
       }
