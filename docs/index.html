@@ -3126,6 +3126,42 @@ window.dispatchEvent(new Event("oafb-ready"));
     });
   }
 
+  /* The free image service answers a used-up rate window with a picture of its
+     own ("Free limit reached") rather than an error, and an <img> tag shows it
+     as if it were the result. Fetch first, so that case reads as the rate limit
+     it is; if the fetch itself is refused, fall back to loading the picture
+     directly. */
+  function loadPollinations(url, timeoutMs) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, timeoutMs || 90000);
+    return fetch(url, { mode: "cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        clearTimeout(timer);
+        var ct = String(res.headers.get("content-type") || "");
+        if (!res.ok || ct.indexOf("image/") !== 0) {
+          var err = new Error("RATE");
+          err.status = res.status;
+          err.retry = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
+          throw err;
+        }
+        return res.blob();
+      })
+      .then(function (blob) {
+        var objUrl = URL.createObjectURL(blob);
+        return loadImage(objUrl, 30000).then(function (im) {
+          return im;
+        }, function (e) {
+          try { URL.revokeObjectURL(objUrl); } catch (x) {}
+          throw e;
+        });
+      })
+      .catch(function (e) {
+        clearTimeout(timer);
+        if (e && e.message === "RATE") throw e;
+        return loadImage(url, timeoutMs || 90000);
+      });
+  }
+
   function generateImage() {
     var prompt = String($("#imgPrompt").value || "").trim();
     if (!prompt) { showImgStatus("bad", t("img_need_prompt")); $("#imgPrompt").focus(); return; }
@@ -3410,18 +3446,26 @@ window.dispatchEvent(new Event("oafb-ready"));
         var i = 0;
         var lastUrl = "";
         function attempt() {
-          if (i >= models.length) { fail(); return; }
+          if (i >= models.length) { fail(null); return; }
           var url = buildImageUrl(english, models[i++]);
           lastUrl = url;
-          loadImage(url, 90000).then(function (im) { paint(url, im); }).catch(function () {
+          loadPollinations(url, 90000).then(function (im) { paint(url, im); }).catch(function (e) {
+            /* The rate window is 45 seconds wide: another try now cannot work,
+               so say so instead of looping. */
+            if (e && e.message === "RATE") { fail(e); return; }
             if (i < models.length) setTimeout(attempt, 1500);
-            else fail();
+            else fail(e);
           });
         }
-        function fail() {
+        function fail(e) {
           node.classList.add("err");
           b.textContent = t("img_fail");
           scrollBottom();
+          if (e && e.message === "RATE") {
+            b.textContent = t("img_rate").replace("%s", e.retry > 0 ? e.retry : 45);
+            scrollBottom();
+            return;
+          }
           fetch(lastUrl, { mode: "cors" }).then(function (res) {
             if (res.status === 402 || res.status === 429) {
               var wait = parseInt(res.headers.get("Retry-After") || "0", 10);
