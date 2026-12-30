@@ -3399,6 +3399,19 @@ window.dispatchEvent(new Event("oafb-ready"));
     return prev + " — " + s;
   }
 
+  /* A person in the picture needs a described face, or the free model paints a
+     soft smear where the face is. This is skipped when the prompt already asks
+     for a wide or full-body shot: then the shot wins and the framing is what he
+     asked for. */
+  var IMG_PERSON = /(راجل|رجل|امرأة|امراه|ست|بنت|ولد|شاب|شابه|طفل|طفلة|طفله|شخص|ناس|وجه|عارضة|عارضه|عروسة|عروس|عريس|مراهق|\b(woman|women|man|men|girl|boy|person|people|child|kid|lady|guy|face|model|bride|groom|teen|teenager|couple|family)\b)/i;
+  var IMG_SHOT = /(full[ -]body|wide[ -]shot|long[ -]shot|medium[ -]shot|landscape|scenery|scene|standing in|walking|sitting in|street|crowd|group photo|panorama|whole body|كوامل|جسم كامل|لقطة واسعة|لقطه واسعه|مشهد|منظر|واقف|واقفه|ماشي|ماشية|قاعد|قاعده)/i;
+  function faceBoost(text) {
+    var s = String(text || "");
+    if (!IMG_PERSON.test(s)) return "";
+    if (IMG_SHOT.test(s)) return "";
+    return ", clear detailed face, sharp focus on the face, natural portrait lighting, detailed skin texture";
+  }
+
   /* When the change is about sharpness or detail, the redraw has to be asked
      for those things in English too, or the new picture comes back the same. */
   function imageQualityBoost(text) {
@@ -3421,7 +3434,7 @@ window.dispatchEvent(new Event("oafb-ready"));
     scrollBottom();
 
     englishImagePrompt(prompt, function (english) {
-      english = english + imageQualityBoost(prompt);
+      english = english + imageQualityBoost(prompt) + faceBoost(prompt);
 
       function paint(url, im) {
         b.innerHTML = "";
