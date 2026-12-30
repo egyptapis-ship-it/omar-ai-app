@@ -1422,6 +1422,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       img_need_prompt: "اكتب وصف الصورة الأول.",
       img_fail: "تعذّر توليد الصورة. جرّب وصف تاني، أو جرّب تاني بعد شوية.",
       img_rate: "خدمة الصور المجانية بتسمح بصورة واحدة كل 45 ثانية. استنى حوالي %s ثانية وجرب تاني.",
+      img_busy: "خدمة الصور مشغولة دلوقتي. استنى لحظات وجرّب تاني.",
       img_slow: "توليد الصورة خد وقت أطول من المتوقع. جرّب تاني.",
       img_download: "تحميل الصورة",
       tab_dev: "شات المطور",
@@ -1714,6 +1715,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       img_need_prompt: "Type a description first.",
       img_fail: "Could not generate the image. Try another description, or try again in a bit.",
       img_rate: "The free image service allows one image every 45 seconds. Wait about %s seconds and try again.",
+      img_busy: "The free image service is busy right now. Try again in a moment.",
       img_slow: "The image took longer than expected. Try again.",
       img_download: "Download image",
       tab_dev: "Developer chat",
@@ -3146,8 +3148,13 @@ window.dispatchEvent(new Event("oafb-ready"));
       .then(function (res) {
         clearTimeout(timer);
         var ct = String(res.headers.get("content-type") || "");
-        if (!res.ok || ct.indexOf("image/") !== 0) {
-          var err = new Error("RATE");
+        /* A real generation carries the model it used. Pollinations answers a
+           used-up rate window with a picture of its own (402) and, when the
+           free service is saturated, with a "busy" picture; neither carries
+           that header. Nothing it marks as a placeholder is ever painted. */
+        var used = String(res.headers.get("x-model-used") || "");
+        if (!res.ok || ct.indexOf("image/") !== 0 || !used) {
+          var err = new Error(res.status === 402 || res.status === 429 ? "RATE" : "BUSY");
           err.status = res.status;
           err.retry = parseInt(res.headers.get("Retry-After") || "0", 10) || 0;
           throw err;
@@ -3452,6 +3459,7 @@ window.dispatchEvent(new Event("oafb-ready"));
       function pollinationsAttempt() {
         var models = ["sana", "sana", "sana", "sana"];
         var i = 0;
+        var retriedBusy = false;
         var lastUrl = "";
         function attempt() {
           if (i >= models.length) { fail(null); return; }
@@ -3461,6 +3469,12 @@ window.dispatchEvent(new Event("oafb-ready"));
             /* The rate window is 45 seconds wide: another try now cannot work,
                so say so instead of looping. */
             if (e && e.message === "RATE") { fail(e); return; }
+            /* Busy: one more try with a fresh seed after a short wait. */
+            if (e && e.message === "BUSY" && !retriedBusy) {
+              retriedBusy = true;
+              setTimeout(attempt, 2500);
+              return;
+            }
             if (i < models.length) setTimeout(attempt, 1500);
             else fail(e);
           });
@@ -3471,6 +3485,11 @@ window.dispatchEvent(new Event("oafb-ready"));
           scrollBottom();
           if (e && e.message === "RATE") {
             b.textContent = t("img_rate").replace("%s", e.retry > 0 ? e.retry : 45);
+            scrollBottom();
+            return;
+          }
+          if (e && e.message === "BUSY") {
+            b.textContent = t("img_busy");
             scrollBottom();
             return;
           }
