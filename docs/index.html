@@ -3473,9 +3473,13 @@ window.dispatchEvent(new Event("oafb-ready"));
                so say so instead of looping. */
             if (e && e.message === "RATE") { fail(e); return; }
             /* Busy: one more try with a fresh seed after a short wait. */
-            if (e && e.message === "BUSY" && !retriedBusy) {
-              retriedBusy = true;
-              setTimeout(attempt, 2500);
+            if (e && e.message === "BUSY") {
+              if (!retriedBusy) {
+                retriedBusy = true;
+                setTimeout(attempt, 2500);
+                return;
+              }
+              fail(e);
               return;
             }
             if (i < models.length) setTimeout(attempt, 1500);
